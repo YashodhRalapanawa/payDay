@@ -12,13 +12,13 @@ export type Move = { id: string; date: string; amt: number; note: string };
 export type Goal = { id: string; name: string; icon: IconName; tone: Tone; target: number; by: string; hist: Move[] };
 export type Settings = { name: string; payday: number; limit: number; start: number; since: string };
 export type Data = { v: 2; settings: Settings | null; tx: Tx[]; recs: Rec[]; budgets: Budget[]; loans: Loan[]; goals: Goal[]; read: string[]; mute: string[]; theme: Theme; currency: string; hide: boolean; pin: string; backupAt: number | null };
-export const EMPTY: Data = { v: 2, settings: null, tx: [], recs: [], budgets: [], loans: [], goals: [], read: [], mute: [], theme: 'dark', currency: 'LKR', hide: false, pin: '', backupAt: null };
+export const EMPTY: Data = { v: 2, settings: null, tx: [], recs: [], budgets: [], loans: [], goals: [], read: [], mute: [], theme: 'phone', currency: 'LKR', hide: false, pin: '', backupAt: null };
 
 export const OUT_CATS = ['Food and tea', 'Groceries', 'Transport', 'Shopping', 'Entertainment', 'Health', 'Education', 'Bills', 'Other'];
 export const IN_CATS = ['Salary', 'Freelance', 'Part-time', 'Gift', 'Interest', 'Other income'];
 export const BUDGET_CATS = OUT_CATS.filter((c) => c !== 'Bills');
 const CAT: Record<string, [IconName, Tone]> = {
-  'Food and tea': ['cup', 'gold'], Groceries: ['cart', 'blue'], Transport: ['bus', 'violet'], Shopping: ['bag', 'pink'], Entertainment: ['film', 'green'], Health: ['heart', 'warn'], Education: ['book', 'blue'], Bills: ['bill', 'steel'], Loans: ['loan', 'warn'], Other: ['more', 'grey'],
+  'Food and tea': ['cup', 'gold'], Groceries: ['cart', 'blue'], Transport: ['bus', 'violet'], Shopping: ['bag', 'pink'], Entertainment: ['film', 'cyan'], Health: ['heart', 'green'], Education: ['book', 'blue'], Bills: ['bill', 'steel'], Loans: ['loan', 'orchid'], Other: ['more', 'grey'],
   Salary: ['cal', 'gold'], Freelance: ['work', 'gold'], 'Part-time': ['user', 'gold'], Gift: ['gift', 'gold'], Interest: ['in', 'gold'], 'Borrowed money': ['loan', 'gold'], 'Other income': ['more', 'gold'],
 };
 export const catOf = (c: string) => { const [icon, tone] = CAT[c] || CAT.Other; return { icon, color: C[tone] }; };
@@ -109,6 +109,13 @@ export function overview(data: Data, today: string) {
     allowance, monthLeft: cents(allowance - before - todaySpent), todaySpent, todayLimit, todayLeft: cents(todayLimit - todaySpent), perDay: Math.floor(s.limit / days),
     cats: Object.entries(byCat).sort((a, b) => b[1] - a[1]),
   };
+}
+export type RunDay = { date: string; total: number; st: 'past' | 'today' | 'next' };
+/* Each day from the last payday to the day before the next one, with what was spent on it. */
+export function run(data: Data, today: string): RunDay[] {
+  const { start, next } = period(today, data.settings!.payday), by: Record<string, number> = {};
+  data.tx.forEach((t) => { if (daily(t)) by[t.date] = cents((by[t.date] || 0) - t.amt); });
+  return Array.from({ length: diff(start, next) }, (_, i) => { const date = addDays(start, i); return { date, total: by[date] || 0, st: date < today ? 'past' : date === today ? 'today' : 'next' }; });
 }
 export const week = (data: Data, today: string) => Array.from({ length: 7 }, (_, i) => { const d = addDays(today, i - 6); return { date: d, total: -sum(data.tx.filter((t) => t.date === d && daily(t))) }; });
 export function month(data: Data, today: string, back: number) {
@@ -221,7 +228,7 @@ export function readBackup(text: string): Data {
     budgets: list(j.budgets, (b) => { need(BUDGET_CATS.includes(b.cat) && amt(b.limit, 0.01)); return { cat: b.cat, limit: b.limit }; }).filter((b, i, a) => a.findIndex((x) => x.cat === b.cat) === i),
     loans: list(j.loans, (l) => { need(str(l.who) && l.who && amt(l.amt, 0.01) && amt(l.before, 0) && l.before <= l.amt && amt(l.per, 0.01) && isDate(l.first) && isDate(l.on)); return { id: id(l.id), who: l.who, why: str(l.why) ? l.why : '', amt: l.amt, before: l.before, per: l.per, first: l.first, on: l.on }; }),
     goals: list(j.goals, (g) => { need(str(g.name) && amt(g.target, 0.01) && isDate(g.by)); return { id: id(g.id), name: g.name, icon: icon(g.icon), tone: tone(g.tone), target: g.target, by: g.by, hist: list(g.hist, (h) => { need(isDate(h.date) && amt(h.amt)); return { id: id(h.id), date: h.date, amt: h.amt, note: str(h.note) ? h.note : '' }; }) }; }),
-    theme: ['dark', 'light', 'phone'].includes(j.theme) ? j.theme : 'dark', currency: CURRENCIES.some((c) => c[0] === j.currency) ? j.currency : 'LKR', hide: !!j.hide, mute: list(j.mute && j.mute.map((m: any) => ({ m })), (x) => String(x.m)),
+    theme: ['dark', 'light', 'phone'].includes(j.theme) ? j.theme : 'phone', currency: CURRENCIES.some((c) => c[0] === j.currency) ? j.currency : 'LKR', hide: !!j.hide, mute: list(j.mute && j.mute.map((m: any) => ({ m })), (x) => String(x.m)),
   };
 }
 export const GOAL_ICONS: IconName[] = ['goal', 'shield', 'phone', 'trip', 'book', 'gift', 'heart', 'home'];

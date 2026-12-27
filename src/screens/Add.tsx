@@ -5,7 +5,7 @@ import { cash, cents, goalInfo, group, IN_CATS, newId, OUT_CATS, overview, pct, 
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { C, F } from '../theme';
-import { Btn, Chips, DateField, Empty, Field, Page, Press, SubHead, T } from '../ui';
+import { Amt, Btn, Chips, DateField, Empty, Field, Page, Press, SubHead, T } from '../ui';
 
 type Kind = 'out' | 'in' | 'save' | 'take';
 export function Add({ kind, goal }: { kind: Kind; goal?: string }) {
@@ -43,7 +43,7 @@ export function Add({ kind, goal }: { kind: Kind; goal?: string }) {
   return (
     <Page foot={<View style={{ gap: small ? 12 : 18 }}>{keys}<Btn onPress={save}>Save</Btn></View>}>
       <SubHead title={title} />
-      <View style={{ alignItems: 'center', gap: 4, marginVertical: 'auto' }}><T s={amt.length > 6 || small ? 42 : 56} f={F.x} style={{ letterSpacing: -1.5 }}>{raw(0).slice(0, -1) + group(amt || '0')}</T><T role={err ? 'alert' : undefined} s={16} f={F.s} c={bad ? C.warnText : C.gold} style={{ textAlign: 'center' }}>{line}</T></View>
+      <View style={{ alignItems: 'center', gap: 4, marginVertical: 'auto' }}><Amt s={amt.length > 6 || small ? 46 : 60} c={n ? C.text : C.mute} sub={C.mute}>{raw(0).slice(0, -1) + group(amt || '0')}</Amt><T role={err ? 'alert' : undefined} s={16} f={F.s} c={bad ? C.warnText : C.brand} style={{ textAlign: 'center' }}>{line}</T></View>
       {money ? <Chips items={data.goals.map((x) => x.id)} names={data.goals.map((x) => x.name)} value={gid} onPick={(v) => { setGid(v); setErr(''); }} cols={Math.min(3, data.goals.length)} /> : <Chips items={out ? OUT_CATS : IN_CATS} value={cat} onPick={setCat} />}
       <View style={{ flexDirection: 'row', gap: 8 }}><View style={{ flex: 1 }}><Field label={out ? 'What for? (optional)' : kind === 'in' ? 'From? (optional)' : 'Note (optional)'} value={name} onChangeText={setName} maxLength={40} /></View><View style={{ width: 156 }}><DateField label="Date" value={date} max={today} onDate={setDate} /></View></View>
     </Page>

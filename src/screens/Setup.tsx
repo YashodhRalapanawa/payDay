@@ -1,22 +1,15 @@
 import { useState } from 'react';
 import { Platform, Text, View } from 'react-native';
-import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Rect } from 'react-native-svg';
 import { pickBackup } from '../backup';
 import { ordinal, raw, Settings, sym } from '../money';
+import { Run } from '../run';
 import { useStore } from '../store';
 import { C, F } from '../theme';
 import { Btn, Card, Chips, Field, H1, IconBtn, Link, NumField, Page, Row, T, useForm } from '../ui';
 
-const Jar = () => (
-  <Svg width={230} height={230} viewBox="0 0 260 260" role="img" aria-label="A savings jar filling with coins">
-    <Circle cx={130} cy={130} r={124} fill={C.goldSoft} /><Circle cx={130} cy={130} r={104} fill="none" stroke={C.dash} strokeWidth={2} strokeDasharray="2 8" strokeLinecap="round" />
-    <Path d="M204 84l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#E9D3A6" /><Path d="M56 150l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill={C.gold} />
-    <Circle cx={130} cy={52} r={16} fill="#E9D3A6" stroke="#9C7F4E" strokeWidth={3} /><Path d="M130 44v16" stroke="#9C7F4E" strokeWidth={3} strokeLinecap="round" />
-    <Path d="M130 76v10" stroke={C.gold} strokeWidth={3} strokeLinecap="round" strokeDasharray="3 5" /><Rect x={92} y={92} width={76} height={16} rx={5} fill={C.gold} />
-    <Path d="M98 108h64c8 0 14 8 14 18v66c0 12-9 22-22 22h-48c-13 0-22-10-22-22v-66c0-10 6-18 14-18z" fill={C.card} stroke={C.gold} strokeWidth={4} />
-    {[[130, 196, 34, 8], [130, 184, 34, 8], [124, 172, 30, 7], [134, 161, 24, 6]].map(([x, y, a, b]) => <Ellipse key={y} cx={x} cy={y} rx={a} ry={b} fill="#E9D3A6" stroke="#9C7F4E" strokeWidth={2.5} />)}
-  </Svg>
-);
+/* A made-up pay month, to show what the app does before any data is in it. */
+const SAMPLE = [900, 1400, 600, 2900, 1700, 0, 1200, 800, 1500, 2300, 400, 1100, 3600, 900, 0, 1300, 700, 1800, 800].map((total, i) => ({ date: String(i), total, st: (i === 18 ? 'today' : 'past') as 'today' | 'past' })), AHEAD = Array.from({ length: 11 }, (_, i) => ({ date: `n${i}`, total: 0, st: 'next' as const }));
 /* On iPhone, Safari and the Home Screen icon keep separate data. People should add the icon first. */
 function installHint() {
   if (Platform.OS !== 'web') return null;
@@ -54,15 +47,19 @@ export function SettingsForm({ first, onDone }: { first?: boolean; onDone: () =>
 export function Setup() {
   const [step, setStep] = useState(0), { change, say } = useStore(), hint = installHint();
   const restore = async () => { try { const d = await pickBackup(); if (d) { change(() => d); say('Backup restored'); } } catch (e: any) { say(e.message); } };
-  if (step) return <Page><Row><IconBtn name="back" label="Back" onPress={() => setStep(0)} /><H1>A few quick questions</H1></Row><SettingsForm first onDone={() => say('You are ready to go')} /></Page>;
+  if (step) return <Page><Row style={{ gap: 4 }}><View style={{ marginLeft: -12 }}><IconBtn name="back" label="Back" bg="transparent" onPress={() => setStep(0)} /></View><H1>A few quick questions</H1></Row><SettingsForm first onDone={() => say('You are ready to go')} /></Page>;
   return (
-    <Page>
-      <Row style={{ justifyContent: 'flex-start' }}><Svg width={36} height={36} viewBox="0 0 36 36" aria-hidden><Rect width={36} height={36} rx={10} fill={C.gold} /><Circle cx={18} cy={18} r={9} fill="none" stroke={C.onGold} strokeWidth={2.5} /><Path d="M18 13v10M15 16h4.5a2 2 0 0 1 0 4H16" fill="none" stroke={C.onGold} strokeWidth={2} strokeLinecap="round" /></Svg><T s={20} f={F.b}>PayDay</T></Row>
-      <View style={{ alignItems: 'center', marginVertical: 'auto' }}><Jar /></View>
-      <Text role="heading" aria-level={1} style={{ fontFamily: F.serifX, fontSize: 38, lineHeight: 44, color: C.text }}>Save a little.{'\n'}<Text style={{ color: C.gold }}>Watch it grow.</Text></Text>
-      {hint ? <Card style={{ backgroundColor: C.goldSoft, gap: 6 }}><T s={16} f={F.b}>First, put PayDay on your phone</T><T>{hint}</T></Card> : <T s={17} c={C.mute}>Track your spending and know what you have left until payday.</T>}
-      <Btn onPress={() => setStep(1)} kind={hint ? 'grey' : 'gold'}>{hint ? 'Just try it here' : 'Get started'}</Btn>
-      <View style={{ alignItems: 'center' }}><Link onPress={restore}>I have a backup file</Link></View>
+    <Page hero={<View style={{ gap: 40, paddingBottom: 14 }}>
+      <Row style={{ justifyContent: 'flex-start', gap: 10 }}><Logo /><T s={20} f={F.x} c={C.onHero} style={{ letterSpacing: -0.5 }}>PayDay</T></Row>
+      <View style={{ gap: 12 }}><Run always height={hint ? 110 : 170} days={[...SAMPLE, ...AHEAD]} perDay={2000} label="A sample month: a bar for each day’s spending, and the days left until payday" /><Row><T s={14} c={C.heroMute}>Last payday</T><T s={14} f={F.b} c={C.sun}>Next payday</T></Row></View>
+    </View>}>
+      <View style={{ gap: 10 }}><Text role="heading" aria-level={1} style={{ fontFamily: F.x, fontSize: 36, lineHeight: 41, letterSpacing: -1.4, color: C.text }}>Make your money last until payday</Text>
+        <T s={17} c={C.mute}>PayDay tells you how much you can spend today, and keeps track of bills, loans and goals.</T></View>
+      {hint ? <Card style={{ backgroundColor: C.brandSoft, gap: 6 }}><T s={16} f={F.b}>First, put PayDay on your phone</T><T>{hint}</T></Card> : null}
+      <View style={{ marginTop: 'auto', gap: 8 }}><Btn onPress={() => setStep(1)} kind={hint ? 'grey' : 'brand'}>{hint ? 'Just try it here' : 'Get started'}</Btn>
+        <View style={{ alignItems: 'center' }}><Link onPress={restore}>I have a backup file</Link></View></View>
     </Page>
   );
 }
+/* Three days and a payday. */
+const Logo = () => <Svg width={34} height={34} viewBox="0 0 34 34" aria-hidden><Rect width={34} height={34} rx={10} fill={C.onHero} /><Rect x={7} y={18} width={4.5} height={9} rx={2.25} fill={C.hero} /><Rect x={14.75} y={13} width={4.5} height={14} rx={2.25} fill={C.hero} /><Circle cx={25} cy={10} r={4} fill={C.sun} /><Rect x={22.75} y={18} width={4.5} height={9} rx={2.25} fill={C.hero} /></Svg>;

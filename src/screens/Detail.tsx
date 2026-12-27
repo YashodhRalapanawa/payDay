@@ -4,7 +4,7 @@ import { cash, catOf, deleteTx, fullDate, IN_CATS, maxRepay, OUT_CATS, rs, sym }
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { C, F } from '../theme';
-import { Btn, Card, CatIcon, Chips, DateField, Dialog, Empty, Field, IconBtn, Line, NumField, Page, Row, Seg, SubHead, T, useForm } from '../ui';
+import { Amt, Btn, Card, CatIcon, Chips, DateField, Dialog, Empty, Field, IconBtn, Line, NumField, Page, Row, Seg, SubHead, T, useForm } from '../ui';
 
 const Gone = () => <Page><SubHead title="Transaction" /><Empty icon="search" title="This one is gone" text="It was deleted." /></Page>;
 export function Detail({ id }: { id: string }) {
@@ -16,7 +16,7 @@ export function Detail({ id }: { id: string }) {
     <>
       <Page foot={<View style={{ flexDirection: 'row', gap: 10 }}><Btn kind="danger" icon="trash" onPress={() => setAsk(true)} style={{ flex: 1 }}>Delete</Btn><Btn icon="edit" onPress={edit} style={{ flex: 1 }}>Edit</Btn></View>}>
         <SubHead title="Transaction" right={<IconBtn name="edit" label="Edit this transaction" onPress={edit} />} />
-        <View style={{ alignItems: 'center', gap: 10, paddingTop: 20, paddingBottom: 8 }}><CatIcon size={72} name={catOf(t.cat).icon} /><T s={18} f={F.b} style={{ textAlign: 'center' }}>{t.name}</T><T s={46} f={F.x} c={t.amt > 0 ? C.gold : C.text} style={{ letterSpacing: -1 }}>{amt}</T></View>
+        <View style={{ alignItems: 'center', gap: 10, paddingTop: 20, paddingBottom: 8 }}><CatIcon size={72} name={catOf(t.cat).icon} color={catOf(t.cat).color} /><T s={18} f={F.b} style={{ textAlign: 'center' }}>{t.name}</T><Amt s={46} c={t.amt > 0 ? C.brand : C.text} sub={C.mute}>{(t.amt > 0 ? '' : '−') + cash(t.amt)}</Amt></View>
         <Card>{kv('Type', t.amt > 0 ? 'Income' : 'Expense')}<Line />{kv('Category', t.cat)}<Line />{kv('Date', fullDate(t.date))}<Line />{kv('Note', t.note || 'No note')}</Card>
       </Page>
       {ask && <Dialog title="Delete this transaction?" text={`${t.name}, ${rs(t.amt)}. ${t.recId && t.recDue ? 'It will show as not paid again.' : t.loanId && t.amt < 0 ? 'The loan goes back up by this amount.' : 'This can’t be undone.'}`} yes="Delete" no="Keep it" onNo={() => setAsk(false)} onYes={() => { change((d) => deleteTx(d, id)); say(`${t.name} deleted`); back(); }} />}

@@ -5,11 +5,11 @@
     "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
-    "backgroundColor": "#0B0B0C",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#3F1F8F",
     "ios": { "supportsTablet": true },
     "android": {
-      "adaptiveIcon": { "backgroundColor": "#0B0B0C", "foregroundImage": "./assets/android-icon-foreground.png" }
+      "adaptiveIcon": { "backgroundColor": "#3F1F8F", "foregroundImage": "./assets/android-icon-foreground.png" }
     },
     "web": { "favicon": "./assets/favicon.png", "output": "single", "bundler": "metro" },
     "plugins": ["expo-font"]

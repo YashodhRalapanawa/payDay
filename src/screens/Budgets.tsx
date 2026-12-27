@@ -5,10 +5,10 @@ import { BUDGET_CATS, cash, catOf, cents, dayWord, fmt, newestFirst, near, overv
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { C, F } from '../theme';
-import { Bar, Big, Btn, Card, CatIcon, Chips, Dialog, Empty, Err, H2, IconBtn, KV, Line, NumField, Page, Press, Ring, Row, SubHead, T } from '../ui';
+import { Bar, Big, Btn, Card, CatIcon, Chips, Dialog, Empty, Err, Group, H2, IconBtn, KV, Line, NumField, Page, Press, Ring, Row, SubHead, T } from '../ui';
 import { TxRow } from './Home';
 
-const state = (u: number, l: number) => ({ over: u > l, near: u >= l * 0.8, color: u >= l * 0.8 ? C.warn : C.gold, ink: u >= l * 0.8 ? C.warnText : C.text });
+const state = (u: number, l: number) => ({ over: u > l, near: u >= l * 0.8, color: u >= l * 0.8 ? C.warn : C.brand, ink: u >= l * 0.8 ? C.warnText : C.text });
 const Warn = ({ title, text }: { title: string; text: string }) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: C.warnSoft }}><Icon name="warn" color={C.warnText} size={24} /><View style={{ flex: 1 }}><T f={F.b}>{title}</T><T s={14}>{text}</T></View></View>;
 
 export function Budgets() {
@@ -19,13 +19,13 @@ export function Budgets() {
   return (
     <Page>
       <SubHead title="Budgets" right={free && <IconBtn name="plus" label="New budget" onPress={add} />} />
-      <View style={{ gap: 8 }}><Big label={spent > total ? 'Over all your budgets by' : 'Left in your budgets'} c={spent > total ? C.warnText : C.text}>{cash(total - spent)}</Big><Bar p={(spent / total) * 100} h={12} c={spent > total ? C.warn : C.gold} /><Row><T s={14} f={F.s}>{fmt(spent)} spent</T><T s={14} f={F.s} c={C.mute}>{fmt(total)} budgeted</T></Row></View>
+      <View style={{ gap: 8 }}><Big label={spent > total ? 'Over all your budgets by' : 'Left in your budgets'} c={spent > total ? C.warnText : C.text}>{cash(total - spent)}</Big><Bar p={(spent / total) * 100} h={12} c={spent > total ? C.warn : C.brand} /><Row><T s={14} f={F.s}>{fmt(spent)} spent</T><T s={14} f={F.s} c={C.mute}>{fmt(total)} budgeted</T></Row></View>
       {over.length + close.length > 0 && <Warn title={over.length ? `${over[0].cat} is over by ${cash(over[0].u - over[0].limit)}` : `${close[0].cat} is almost used up`} text={over.length > 1 ? `${over.length - 1} more over budget too.` : over.length && close.length ? `${close[0].cat} has only ${cash(close[0].limit - close[0].u)} left.` : 'Slow down here until payday.'} />}
       {total > data.settings!.limit && <T s={14} c={C.mute}>Your budgets add up to more than your {cash(data.settings!.limit)} spending money.</T>}
       <View style={{ gap: 12 }}><H2 right={<T s={14} f={F.s} c={C.mute}>{dayWord(o.daysLeft)} to payday</T>}>By category</H2>
         {l.map((b) => { const s = state(b.u, b.limit); return (
-          <Press key={b.cat} onPress={() => go({ name: 'budget', cat: b.cat })} style={{ backgroundColor: C.card, borderRadius: 18, padding: 16, gap: 10 }}>
-            <Row><CatIcon name={catOf(b.cat).icon} color={s.color} /><View style={{ flex: 1 }}><T s={16} f={F.b}>{b.cat}</T><T s={14} c={C.mute}>{fmt(b.u)} of {fmt(b.limit)}</T></View><View style={{ alignItems: 'flex-end' }}><T s={16} f={F.x} c={s.ink}>{cash(b.limit - b.u)}</T><T s={13} c={s.near ? s.ink : C.mute}>{s.over ? 'Over' : s.near ? 'Almost used' : 'left'}</T></View></Row><Bar p={(b.u / b.limit) * 100} c={s.color} />
+          <Press key={b.cat} onPress={() => go({ name: 'budget', cat: b.cat })} style={{ backgroundColor: C.card, borderRadius: 20, padding: 18, gap: 10 }}>
+            <Row><CatIcon name={catOf(b.cat).icon} color={catOf(b.cat).color} /><View style={{ flex: 1 }}><T s={16} f={F.b}>{b.cat}</T><T s={14} c={C.mute}>{fmt(b.u)} of {fmt(b.limit)}</T></View><View style={{ alignItems: 'flex-end' }}><T s={16} f={F.x} c={s.ink}>{cash(b.limit - b.u)}</T><T s={13} c={s.near ? s.ink : C.mute}>{s.over ? 'Over' : s.near ? 'Almost used' : 'left'}</T></View></Row><Bar p={(b.u / b.limit) * 100} c={s.color} />
           </Press>
         ); })}</View>
       {free && <Btn kind="grey" icon="plus" onPress={add} style={{ marginTop: 'auto' }}>New budget</Btn>}
@@ -42,8 +42,8 @@ export function BudgetDetail({ cat }: { cat: string }) {
         <SubHead title={cat} right={<IconBtn name="edit" label="Edit this budget" onPress={edit} />} />
         <Ring p={(u / b.limit) * 100} c={s.color}><T s={14} f={F.s} c={C.mute}>{s.over ? 'Over by' : 'Left'}</T><T s={plain(left).length > 7 ? 24 : 30} f={F.x} c={s.ink}>{cash(left)}</T><T s={14} f={F.s} c={C.mute}>{Math.round((u / b.limit) * 100)}% used</T></Ring>
         <Card><KV k="Budget" v={cash(b.limit)} /><Line /><KV k="Spent since payday" v={cash(u)} /><Line /><KV k={s.over ? 'Over by' : 'Left'} v={cash(left)} c={s.ink} /></Card>
-        {s.near ? <Warn title={s.over ? 'You have passed this limit' : 'Almost used up'} text={s.over ? 'Raise it, or stop spending here until payday.' : 'Try not to spend here until payday.'} /> : <Card style={{ backgroundColor: C.goldSoft }}><T f={F.s}>You can spend about {cash(Math.floor(left / o.daysLeft))} a day here until payday.</T></Card>}
-        <View style={{ gap: 4 }}><H2>Since payday</H2>{list.map((t) => <TxRow key={t.id} t={t} sub={near(t.date, today)} />)}{!list.length && <T c={C.mute}>Nothing spent here yet.</T>}</View>
+        {s.near ? <Warn title={s.over ? 'You have passed this limit' : 'Almost used up'} text={s.over ? 'Raise it, or stop spending here until payday.' : 'Try not to spend here until payday.'} /> : <Card style={{ backgroundColor: C.brandSoft }}><T f={F.s}>You can spend about {cash(Math.floor(left / o.daysLeft))} a day here until payday.</T></Card>}
+        <View style={{ gap: 10 }}><H2>Since payday</H2>{list.length > 0 && <Group>{list.map((t) => <TxRow key={t.id} t={t} sub={near(t.date, today)} />)}</Group>}{!list.length && <T c={C.mute}>Nothing spent here yet.</T>}</View>
       </Page>
       {ask && <Dialog title="Delete this budget?" text={`The ${cat} limit goes away. Your transactions stay.`} yes="Delete" no="Keep it" onNo={() => setAsk(false)} onYes={() => { change((d) => ({ ...d, budgets: d.budgets.filter((x) => x.cat !== cat) })); say(`${cat} budget deleted`); back(); }} />}
     </>

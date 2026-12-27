@@ -5,7 +5,7 @@ import { cash, cents, CURRENCIES, fmt, mon3, month, NOTE_TYPES, notes, short, sh
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { C, F, Theme } from '../theme';
-import { Card, Donut, Empty, H2, IconBtn, Line, Link, Page, Press, Row, Seg, SubHead, T, Toggle } from '../ui';
+import { Card, Empty, H2, IconBtn, Line, Link, Page, Press, Row, Seg, Split, SubHead, T, Toggle } from '../ui';
 
 export function Notes() {
   const { data, today, change } = useStore(), { go } = useNav(), [tab, setTab] = useState('All'), all = notes(data, today), un = all.filter((n) => !data.read.includes(n.id)), show = tab === 'All' ? all : un;
@@ -18,8 +18,8 @@ export function Notes() {
         <Seg items={['All', 'Unread']} value={tab} onPick={setTab} />
         {un.length > 0 && <Row><T f={F.s} c={C.mute}>{un.length} unread</T><Link onPress={() => mark(un.map((n) => n.id), true)}>Mark all as read</Link></Row>}
         {show.map((n) => { const u = !data.read.includes(n.id); return (
-          <View key={n.id} style={{ flexDirection: 'row', gap: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: u ? C.goldLine : C.card, backgroundColor: u ? C.goldSoft : C.card }}>
-            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' }}><Icon name={n.icon} color={n.warn ? C.warnText : C.gold} size={20} /></View>
+          <View key={n.id} style={{ flexDirection: 'row', gap: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: u ? C.brandLine : C.card, backgroundColor: u ? C.brandSoft : C.card }}>
+            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' }}><Icon name={n.icon} color={n.warn ? C.warnText : C.brand} size={20} /></View>
             <View style={{ flex: 1 }}><T f={u ? F.b : F.m}>{n.title}</T><T s={14} c={C.mute}>{n.text}</T><Row><Link onPress={() => { mark([n.id], true); go(n.to); }}>{n.act}</Link><Press onPress={() => mark([n.id], u)} style={{ minHeight: 36, justifyContent: 'center' }}><T s={14} f={F.s} c={C.mute}>{u ? 'Mark as read' : 'Mark as unread'}</T></Press></Row></View>
           </View>
         ); })}
@@ -38,7 +38,7 @@ export function Alerts() {
 }
 export function Report() {
   const { data, today } = useStore(), [back, setBack] = useState(0), m = month(data, today, back), prev = month(data, today, back + 1), six = Array.from({ length: 6 }, (_, k) => month(data, today, back + 5 - k)), top = Math.max(1, ...six.map((x) => x.spending));
-  const parts = ([['Bills', m.bills, C.steel], ['Loans', m.loans, C.warn], ['Goals', Math.max(0, m.saved), C.gold], ['Spending', m.spending, C.violet]] as [string, number, string][]).filter((p) => p[1] > 0), out = parts.reduce((a, p) => a + p[1], 0), d = cents(m.spending - prev.spending);
+  const parts = ([['Bills', m.bills, C.steel], ['Loans', m.loans, C.orchid], ['Goals', Math.max(0, m.saved), C.cyan], ['Spending', m.spending, C.violet]] as [string, number, string][]).filter((p) => p[1] > 0), out = parts.reduce((a, p) => a + p[1], 0), d = cents(m.spending - prev.spending);
   const line = !m.count ? 'Nothing was added in this pay month' : back === 0 ? `You have spent ${cash(m.spending)} so far` : !prev.count ? `You spent ${cash(m.spending)}` : d === 0 ? 'You spent the same as the month before' : `You spent ${cash(d)} ${d < 0 ? 'less' : 'more'} than the month before`;
   const older = data.tx.some((t) => t.date < m.start);
   return (
@@ -46,9 +46,9 @@ export function Report() {
       <SubHead title="Monthly report" />
       <Row>{older ? <IconBtn name="back" label="Month before" onPress={() => setBack(back + 1)} /> : <View style={{ width: 44 }} />}<View style={{ alignItems: 'center', flex: 1 }}><T s={16} f={F.b}>{back === 0 ? 'This pay month' : `${shortDay(m.start).slice(4)} to ${shortDay(m.end).slice(4)}`}</T><T s={13} c={C.mute}>{back === 0 ? `Since ${shortDay(m.start)}` : m.start.slice(0, 4)}</T></View>{back > 0 ? <IconBtn name="next" label="Month after" onPress={() => setBack(back - 1)} /> : <View style={{ width: 44 }} />}</Row>
       <T s={24} f={F.x} style={{ lineHeight: 31 }}>{line}</T>
-      <View style={{ flexDirection: 'row', gap: 12 }}><Card style={{ flex: 1, gap: 2 }}><T s={14} f={F.s} c={C.mute}>Money in</T><T s={20} f={F.x} c={C.gold}>{cash(m.income)}</T></Card><Card style={{ flex: 1, gap: 2 }}><T s={14} f={F.s} c={C.mute}>Money out</T><T s={20} f={F.x}>{cash(m.bills + m.loans + m.spending)}</T></Card></View>
-      <Card><T s={14} f={F.s} c={C.mute}>Spending by pay month</T><View style={{ flexDirection: 'row' }}>{six.map((x, k) => <View key={x.start} style={{ flex: 1, height: 148, alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}><T s={11} f={F.b} c={k === 5 ? C.text : C.mute}>{short(x.spending)}</T><View style={{ width: 32, height: Math.max(4, (x.spending / top) * 96), borderRadius: x.spending ? 10 : 2, backgroundColor: !x.spending ? C.line : k === 5 ? C.gold : C.dim }} /><T s={13} f={F.s} c={k === 5 ? C.text : C.mute}>{mon3(x.start)}</T></View>)}</View><T s={13} c={C.mute}>Bills and loan payments are not counted in this chart.</T></Card>
-      {out > 0 && <View style={{ gap: 12 }}><H2>Where your money went</H2><View style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}><Donut parts={parts.map((p) => ({ v: p[1], c: p[2] }))} label="Total" value={fmt(out)} /><View style={{ flex: 1 }}>{parts.map((p) => <Row key={p[0]} style={{ minHeight: 34 }}><View style={{ width: 12, height: 12, borderRadius: 4, backgroundColor: p[2] }} /><T f={F.s} style={{ flex: 1 }}>{p[0]}</T><T f={F.b}>{fmt(p[1])}</T></Row>)}</View></View></View>}
+      <View style={{ flexDirection: 'row', gap: 12 }}><Card style={{ flex: 1, gap: 2 }}><T s={14} f={F.s} c={C.mute}>Money in</T><T s={20} f={F.x} c={C.brand}>{cash(m.income)}</T></Card><Card style={{ flex: 1, gap: 2 }}><T s={14} f={F.s} c={C.mute}>Money out</T><T s={20} f={F.x}>{cash(m.bills + m.loans + m.spending)}</T></Card></View>
+      <Card><T s={14} f={F.s} c={C.mute}>Spending by pay month</T><View style={{ flexDirection: 'row' }}>{six.map((x, k) => <View key={x.start} style={{ flex: 1, height: 148, alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}><T s={11} f={F.b} c={k === 5 ? C.text : C.mute}>{short(x.spending)}</T><View style={{ width: 32, height: Math.max(4, (x.spending / top) * 96), borderRadius: x.spending ? 10 : 2, backgroundColor: !x.spending ? C.line : k === 5 ? C.brand : C.dim }} /><T s={13} f={F.s} c={k === 5 ? C.text : C.mute}>{mon3(x.start)}</T></View>)}</View><T s={13} c={C.mute}>Bills and loan payments are not counted in this chart.</T></Card>
+      {out > 0 && <View style={{ gap: 12 }}><H2>Where your money went</H2><Card><Split parts={parts.map((p) => ({ v: p[1], c: p[2] }))} />{parts.map((p) => <Row key={p[0]} style={{ minHeight: 34 }}><View style={{ width: 12, height: 12, borderRadius: 4, backgroundColor: p[2] }} /><T f={F.s} style={{ flex: 1 }}>{p[0]}</T><T f={F.b}>{fmt(p[1])}</T></Row>)}<Line /><Row><T f={F.b}>Total</T><T f={F.b}>{fmt(out)}</T></Row></Card></View>}
     </Page>
   );
 }
@@ -56,8 +56,8 @@ export function Look() {
   const { data, change } = useStore(), names: Theme[] = ['dark', 'light', 'phone'], words = ['Dark', 'Light', 'Phone'];
   return (
     <Page><SubHead title="Theme and currency" />
-      <View style={{ gap: 10 }}><T s={14} f={F.b} c={C.mute}>Theme</T><Seg items={words} value={words[names.indexOf(data.theme)]} onPick={(w) => change((d) => ({ ...d, theme: names[words.indexOf(w)] }))} /><T s={14} c={C.mute}>{data.theme === 'phone' ? 'Follows your phone’s day and night setting.' : data.theme === 'light' ? 'Light and gold. Easier to read in the sun.' : 'Black and gold. Easier on your eyes at night.'}</T></View>
-      <View style={{ gap: 10 }}><T s={14} f={F.b} c={C.mute}>Currency</T><Card style={{ paddingVertical: 2, gap: 0 }}>{CURRENCIES.map(([id, l, s], k) => { const on = id === data.currency; return <Press key={id} onPress={() => change((d) => ({ ...d, currency: id }))} on={on} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, borderTopWidth: k ? 1 : 0, borderColor: C.line }}><View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: on ? 7 : 2, borderColor: on ? C.gold : C.border }} /><View style={{ flex: 1 }}><T s={16} f={F.b}>{id}</T><T s={13} c={C.mute}>{l}</T></View><T s={14} f={F.s} c={C.mute}>{s}1,250</T></Press>; })}</Card><T s={14} c={C.mute}>This changes the symbol only. Amounts are not converted.</T></View>
+      <View style={{ gap: 10 }}><T s={14} f={F.b} c={C.mute}>Theme</T><Seg items={words} value={words[names.indexOf(data.theme)]} onPick={(w) => change((d) => ({ ...d, theme: names[words.indexOf(w)] }))} /><T s={14} c={C.mute}>{data.theme === 'phone' ? 'Follows your phone’s day and night setting.' : data.theme === 'light' ? 'Light and violet. Easier to read in the sun.' : 'Dark and violet. Easier on your eyes at night.'}</T></View>
+      <View style={{ gap: 10 }}><T s={14} f={F.b} c={C.mute}>Currency</T><Card style={{ paddingVertical: 2, gap: 0 }}>{CURRENCIES.map(([id, l, s], k) => { const on = id === data.currency; return <Press key={id} onPress={() => change((d) => ({ ...d, currency: id }))} on={on} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, borderTopWidth: k ? 1 : 0, borderColor: C.line }}><View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: on ? 7 : 2, borderColor: on ? C.brand : C.border }} /><View style={{ flex: 1 }}><T s={16} f={F.b}>{id}</T><T s={13} c={C.mute}>{l}</T></View><T s={14} f={F.s} c={C.mute}>{s}1,250</T></Press>; })}</Card><T s={14} c={C.mute}>This changes the symbol only. Amounts are not converted.</T></View>
     </Page>
   );
 }
@@ -66,8 +66,8 @@ export function PinPad({ title, text, fail = '', onPin, foot }: { title: string;
   const hit = (k: string) => { setErr(''); const n = k === 'del' ? p.slice(0, -1) : (p + k).slice(0, 4); if (n.length < 4) return setP(n); setP(''); setErr(onPin(n) || ''); };
   return (
     <View style={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 18 }}>
-      <Icon name="lock" color={C.gold} size={36} /><T s={22} f={F.serif}>{title}</T><T role={err ? 'alert' : undefined} c={err ? C.warnText : C.mute} style={{ textAlign: 'center' }}>{err || text}</T>
-      <View aria-label={`${p.length} of 4 numbers typed`} style={{ flexDirection: 'row', gap: 16 }}>{[0, 1, 2, 3].map((i) => <View key={i} style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: C.gold, backgroundColor: i < p.length ? C.gold : 'transparent' }} />)}</View>
+      <Icon name="lock" color={C.brand} size={36} /><T s={22} f={F.x}>{title}</T><T role={err ? 'alert' : undefined} c={err ? C.warnText : C.mute} style={{ textAlign: 'center' }}>{err || text}</T>
+      <View aria-label={`${p.length} of 4 numbers typed`} style={{ flexDirection: 'row', gap: 16 }}>{[0, 1, 2, 3].map((i) => <View key={i} style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: C.brand, backgroundColor: i < p.length ? C.brand : 'transparent' }} />)}</View>
       <View style={{ width: 270, flexDirection: 'row', flexWrap: 'wrap' }}>{['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map((k, i) => <View key={i} style={{ width: 90, padding: 6 }}>{k ? <Press onPress={() => hit(k)} label={k === 'del' ? 'Delete' : k} style={{ height: 60, borderRadius: 18, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }}>{k === 'del' ? <Icon name="del" size={24} /> : <T s={24} f={F.s}>{k}</T>}</Press> : null}</View>)}</View>{foot}
     </View>
   );
@@ -79,7 +79,7 @@ export function Security() {
   return (
     <Page><SubHead title="Security" />
       <Card><Toggle label="Ask for a PIN" text="When you open PayDay" on={!!data.pin} onChange={(on) => { setFirst(''); setFail(''); setStep(on ? 'new' : 'off'); }} /><Line /><Toggle label="Hide amounts" text="Shows dots in place of your money" on={data.hide} onChange={(hide) => change((d) => ({ ...d, hide }))} /></Card>
-      <Card style={{ backgroundColor: C.goldSoft }}><T f={F.b}>If you forget your PIN</T><T>You would have to delete everything and bring back your last backup. Save a backup before you turn it on.</T></Card>
+      <Card style={{ backgroundColor: C.brandSoft }}><T f={F.b}>If you forget your PIN</T><T>You would have to delete everything and bring back your last backup. Save a backup before you turn it on.</T></Card>
       <T s={14} c={C.mute}>The PIN keeps people out if they pick up your open phone. Your phone’s own lock is still your main protection.</T>
     </Page>
   );

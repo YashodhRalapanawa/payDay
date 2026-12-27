@@ -4,7 +4,7 @@ import { addDays, fmt, IN_CATS, near, newestFirst, OUT_CATS, overview } from '..
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { C, F } from '../theme';
-import { Btn, Empty, Field, Page, Press, Row, Seg, SubHead, T } from '../ui';
+import { Btn, Empty, Field, Group, Page, Press, Row, Seg, SubHead, T } from '../ui';
 import { TxRow } from './Home';
 
 const WHEN = ['Since payday', 'Last 7 days', 'Today', 'All time'];
@@ -15,7 +15,7 @@ let keptFor = '';
 export const startWith = (cat = '') => { Object.assign(keep, START, cat ? { cat } : {}); keptFor = cat; };
 const Pills = ({ items, value, onPick }: { items: string[]; value: string; onPick: (v: string) => void }) => (
   <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
-    {items.map((i) => <Press key={i} onPress={() => onPick(i)} on={i === value} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 14, borderWidth: 2, borderColor: i === value ? C.gold : C.card, backgroundColor: i === value ? C.goldSoft : C.card }}><T s={14} f={F.s}>{i}</T></Press>)}
+    {items.map((i) => <Press key={i} onPress={() => onPick(i)} on={i === value} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22, borderWidth: 2, borderColor: i === value ? C.brand : C.card, backgroundColor: i === value ? C.brandSoft : C.card }}><T s={14} f={F.s}>{i}</T></Press>)}
   </ScrollView>
 );
 export function History({ cat = '' }: { cat?: string }) {
@@ -34,8 +34,8 @@ export function History({ cat = '' }: { cat?: string }) {
         <Seg items={['All', 'Income', 'Expenses']} value={f.type} onPick={(type) => set({ type, cat: 'All categories' })} />
         <View style={{ gap: 8 }}><Pills items={WHEN} value={f.when} onPick={(when) => set({ when })} /><Pills items={cats} value={f.cat} onPick={(cat) => set({ cat })} /></View>
         {show.length ? <>
-          <Row style={{ paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line }}><T s={14} f={F.s} c={C.mute}>Money in <T s={14} f={F.b} c={C.gold}>{fmt(tin)}</T></T><T s={14} f={F.s} c={C.mute}>Money out <T s={14} f={F.b}>{fmt(tout)}</T></T></Row>
-          {days.map((d) => <View key={d}><T s={14} f={F.b} c={C.mute}>{near(d, today)}</T>{page.filter((t) => t.date === d).map((t) => <TxRow key={t.id} t={t} sub={t.cat} />)}</View>)}
+          <Row style={{ paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line }}><T s={14} f={F.s} c={C.mute}>Money in <T s={14} f={F.b} c={C.brand}>{fmt(tin)}</T></T><T s={14} f={F.s} c={C.mute}>Money out <T s={14} f={F.b}>{fmt(tout)}</T></T></Row>
+          {days.map((d) => <View key={d} style={{ gap: 8 }}><T s={14} f={F.b} c={C.mute}>{near(d, today)}</T><Group>{page.filter((t) => t.date === d).map((t) => <TxRow key={t.id} t={t} sub={t.cat} />)}</Group></View>)}
           {show.length > f.max && <Btn kind="grey" onPress={() => set({ max: f.max + 60 })}>Show more</Btn>}
         </> : <Empty icon="search" title="Nothing matches" text="Try another word, date or category." action={<Btn kind="grey" onPress={() => set({ q: '', type: 'All', when: 'All time', cat: 'All categories' })}>Clear filters</Btn>} />}
       </>}

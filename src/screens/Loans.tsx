@@ -5,7 +5,7 @@ import { addMonths, cash, cents, fmt, fullDate, inDays, Loan, loanInfo, monthYea
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { C, F } from '../theme';
-import { Bar, Big, Btn, Card, Chips, DateField, Dialog, Empty, Err, Field, H2, IconBtn, KV, Line, Link, NumField, Page, PaySheet, Press, Row, SubHead, T, Toggle, useForm } from '../ui';
+import { Bar, Big, Btn, Card, Chips, DateField, Dialog, Empty, Err, Field, Group, H2, IconBtn, KV, Line, Link, NumField, Page, PaySheet, Press, Row, SubHead, T, Toggle, useForm } from '../ui';
 import { Avatar, TxRow } from './Home';
 
 export function Loans() {
@@ -17,11 +17,11 @@ export function Loans() {
     <Page>
       <SubHead title="Loans" right={<IconBtn name="plus" label="Add a loan" onPress={add} />} />
       {open.length > 0 ? <>
-        <View style={{ gap: 8 }}><Big label="You owe" c={C.warnText}>{cash(total - paid)}</Big><Bar p={(paid / total) * 100} c={C.warn} h={12} /><Row><T s={14} f={F.s}>{fmt(paid)} paid back</T><T s={14} f={F.s} c={C.mute}>{fmt(total)} borrowed</T></Row></View>
+        <View style={{ gap: 8 }}><Big label="You owe">{cash(total - paid)}</Big><Bar p={(paid / total) * 100} c={C.brand} h={12} /><Row><T s={14} f={F.s}>{fmt(paid)} paid back</T><T s={14} f={F.s} c={C.mute}>{fmt(total)} borrowed</T></Row></View>
         <Row style={{ paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line }}><View><T s={14} f={F.s} c={C.mute}>Pay before {shortDay(o.next)}</T><T s={18} f={F.x}>{cash(soon)}</T></View><View style={{ alignItems: 'flex-end' }}><T s={14} f={F.s} c={C.mute}>All paid back by</T><T s={18} f={F.x}>{end ? monthYear(end) : ''}</T></View></Row>
-        <View style={{ gap: 12 }}><H2>Who to pay next</H2>{open.map(({ l, i }) => <Press key={l.id} onPress={() => go({ name: 'loan', id: l.id })} style={{ backgroundColor: C.card, borderRadius: 18, padding: 16, gap: 12 }}><Row><Avatar who={l.who} /><View style={{ flex: 1 }}><T s={17} f={F.b} lines={1}>{l.who}</T><T s={14} c={C.mute}>{fmt(i.paid)} of {fmt(l.amt)} paid</T></View><View style={{ alignItems: 'flex-end' }}><T s={18} f={F.x}>{cash(i.left)}</T><T s={13} c={C.mute}>left to pay</T></View></Row><Bar p={(i.paid / l.amt) * 100} c={C.warn} />{i.next && <Row><T s={14} f={F.s} style={{ flex: 1 }}>{cash(i.next.amt)} due {shortDay(i.next.date)}</T><T s={14} f={F.b} c={C.warnText}>{inDays(i.next.date, today)}</T></Row>}</Press>)}</View>
-      </> : <Card style={{ backgroundColor: C.goldSoft }}><T s={18} f={F.b}>All paid back</T><T c={C.mute}>You don’t owe anyone right now.</T></Card>}
-      {done.length > 0 && <View><H2>Paid back</H2>{done.map(({ l }) => <Press key={l.id} onPress={() => go({ name: 'loan', id: l.id })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}><Icon name="check" color={C.gold} size={20} /><T f={F.s} style={{ flex: 1 }}>{l.who}</T><T f={F.b} c={C.mute}>{cash(l.amt)}</T></Press>)}</View>}
+        <View style={{ gap: 12 }}><H2>Who to pay next</H2>{open.map(({ l, i }) => <Press key={l.id} onPress={() => go({ name: 'loan', id: l.id })} style={{ backgroundColor: C.card, borderRadius: 20, padding: 18, gap: 12 }}><Row><Avatar who={l.who} /><View style={{ flex: 1 }}><T s={17} f={F.b} lines={1}>{l.who}</T><T s={14} c={C.mute}>{fmt(i.paid)} of {fmt(l.amt)} paid</T></View><View style={{ alignItems: 'flex-end' }}><T s={18} f={F.x}>{cash(i.left)}</T><T s={13} c={C.mute}>left to pay</T></View></Row><Bar p={(i.paid / l.amt) * 100} c={C.brand} />{i.next && <Row><T s={14} f={F.s} style={{ flex: 1 }}>{cash(i.next.amt)} due {shortDay(i.next.date)}</T><T s={14} f={F.b} c={i.next.date < today ? C.warnText : C.mute}>{inDays(i.next.date, today)}</T></Row>}</Press>)}</View>
+      </> : <Card style={{ backgroundColor: C.brandSoft }}><T s={18} f={F.b}>All paid back</T><T c={C.mute}>You don’t owe anyone right now.</T></Card>}
+      {done.length > 0 && <View><H2>Paid back</H2>{done.map(({ l }) => <Press key={l.id} onPress={() => go({ name: 'loan', id: l.id })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}><Icon name="check" color={C.brand} size={20} /><T f={F.s} style={{ flex: 1 }}>{l.who}</T><T f={F.b} c={C.mute}>{cash(l.amt)}</T></Press>)}</View>}
       <Btn kind="grey" icon="plus" onPress={add} style={{ marginTop: 'auto' }}>Add a loan</Btn>
     </Page>
   );
@@ -38,12 +38,12 @@ export function LoanDetail({ id }: { id: string }) {
   const i = loanInfo(l, data.tx);
   return (
     <>
-      <Page foot={i.left > 0 ? <Btn kind="warn" onPress={pay.ask}>Record a repayment</Btn> : undefined}>
+      <Page foot={i.left > 0 ? <Btn onPress={pay.ask}>Record a repayment</Btn> : undefined}>
         <SubHead title={l.who} right={<><IconBtn name="edit" label="Edit this loan" onPress={() => go({ name: 'loanEdit', id })} /><IconBtn name="trash" label="Delete this loan" onPress={() => setAsk(true)} /></>} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}><Avatar who={l.who} size={64} /><View style={{ flex: 1 }}><T f={F.s} c={C.mute}>{i.left ? 'Left to pay' : 'All paid back'}</T><T s={36} f={F.x} c={i.left ? C.warnText : C.gold}>{cash(i.left || l.amt)}</T></View></View>
-        <View style={{ gap: 8 }}><Bar p={(i.paid / l.amt) * 100} c={i.left ? C.warn : C.gold} h={12} /><Row><T s={14} f={F.s}>{fmt(i.paid)} paid back</T><T s={14} f={F.s} c={C.mute}>{fmt(l.amt)} borrowed</T></Row></View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}><Avatar who={l.who} size={64} /><View style={{ flex: 1 }}><T f={F.s} c={C.mute}>{i.left ? 'Left to pay' : 'All paid back'}</T><T s={36} f={F.x} c={i.left ? C.text : C.brand}>{cash(i.left || l.amt)}</T></View></View>
+        <View style={{ gap: 8 }}><Bar p={(i.paid / l.amt) * 100} c={C.brand} h={12} /><Row><T s={14} f={F.s}>{fmt(i.paid)} paid back</T><T s={14} f={F.s} c={C.mute}>{fmt(l.amt)} borrowed</T></Row></View>
         <Card><KV k="Borrowed on" v={fullDate(l.on)} /><Line /><KV k="For" v={l.why || 'Not set'} /><Line /><KV k="Next payment" v={i.next ? `${cash(i.next.amt)} on ${shortDay(i.next.date)}` : 'Nothing left'} />{i.next && <><Line /><KV k="Paid back by" v={fullDate(i.end)} /></>}</Card>
-        <View style={{ gap: 4 }}><H2 right={i.rows.length ? <Link onPress={() => go({ name: 'plan', id })}>See full plan</Link> : null}>Payments</H2>{i.pays.map((t) => <TxRow key={t.id} t={t} sub={near(t.date, today)} />)}{l.before > 0 && <Row style={{ minHeight: 48 }}><T f={F.s} c={C.mute}>Paid before you used PayDay</T><T f={F.b} c={C.mute}>{fmt(l.before)}</T></Row>}{!i.pays.length && !l.before && <T c={C.mute}>No payments yet.</T>}</View>
+        <View style={{ gap: 10 }}><H2 right={i.rows.length ? <Link onPress={() => go({ name: 'plan', id })}>See full plan</Link> : null}>Payments</H2>{i.pays.length > 0 && <Group>{i.pays.map((t) => <TxRow key={t.id} t={t} sub={near(t.date, today)} />)}</Group>}{l.before > 0 && <Row style={{ minHeight: 48 }}><T f={F.s} c={C.mute}>Paid before you used PayDay</T><T f={F.b} c={C.mute}>{fmt(l.before)}</T></Row>}{!i.pays.length && !l.before && <T c={C.mute}>No payments yet.</T>}</View>
       </Page>{pay.sheet}
       {ask && <Dialog title="Delete this loan?" text={`${l.who}, ${cash(i.left)} left. Payments you made stay in your transactions.`} yes="Delete" no="Keep it" onNo={() => setAsk(false)} onYes={() => { change((d) => ({ ...d, loans: d.loans.filter((x) => x.id !== id) })); say(`Loan from ${l.who} deleted`); back(); }} />}
     </>
@@ -54,14 +54,14 @@ export function LoanPlan({ id }: { id: string }) {
   if (!l) return <Gone />;
   const i = loanInfo(l, data.tx), n = i.rows.filter((r) => r.st === 'paid').length;
   return (
-    <><Page foot={i.left > 0 ? <Btn kind="warn" onPress={pay.ask}>Record a repayment</Btn> : undefined}>
+    <><Page foot={i.left > 0 ? <Btn onPress={pay.ask}>Record a repayment</Btn> : undefined}>
       <SubHead title="Repayment plan" />
-      <Row><View><T s={14} f={F.s} c={C.mute}>{l.who} lent you</T><T s={20} f={F.x}>{cash(l.amt)}</T></View><View style={{ alignItems: 'flex-end' }}><T s={14} f={F.s} c={C.mute}>Left to pay</T><T s={20} f={F.x} c={C.warnText}>{cash(i.left)}</T></View></Row>
-      <View style={{ gap: 8 }}><Bar p={(i.paid / l.amt) * 100} c={C.warn} h={12} /><T s={14} f={F.s} c={C.mute}>{n} of {i.rows.length} payments done{l.before ? `, and ${fmt(l.before)} from before` : ''}</T></View>
+      <Row><View><T s={14} f={F.s} c={C.mute}>{l.who} lent you</T><T s={20} f={F.x}>{cash(l.amt)}</T></View><View style={{ alignItems: 'flex-end' }}><T s={14} f={F.s} c={C.mute}>Left to pay</T><T s={20} f={F.x} c={C.text}>{cash(i.left)}</T></View></Row>
+      <View style={{ gap: 8 }}><Bar p={(i.paid / l.amt) * 100} c={C.brand} h={12} /><T s={14} f={F.s} c={C.mute}>{n} of {i.rows.length} payments done{l.before ? `, and ${fmt(l.before)} from before` : ''}</T></View>
       <View>{i.rows.map((r, k) => { const p = r.st === 'paid', x = r.st === 'next'; return (
         <View key={k} style={{ flexDirection: 'row', gap: 14, minHeight: 62 }}>
-          <View aria-hidden style={{ alignItems: 'center' }}><View style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: p ? C.gold : x ? C.warn : C.border, backgroundColor: p ? C.gold : x ? C.warnSoft : C.bg, alignItems: 'center', justifyContent: 'center' }}><T s={13} f={F.x} c={p ? C.onGold : x ? C.warnText : C.mute}>{k + 1}</T></View>{k < i.rows.length - 1 && <View style={{ flex: 1, width: 2, backgroundColor: p ? C.goldLine : C.line }} />}</View>
-          <View style={{ flex: 1, paddingTop: 3 }}><T f={F.b}>{fullDate(r.date)}</T><T s={13} f={F.s} c={p ? C.gold : x ? C.warnText : C.mute}>{p ? 'Paid' : x ? `Next, ${inDays(r.date, today).toLowerCase()}${r.had ? `, ${fmt(r.had)} paid` : ''}` : 'Coming up'}</T></View><T f={F.b} style={{ paddingTop: 3 }}>{cash(r.amt)}</T>
+          <View aria-hidden style={{ alignItems: 'center' }}><View style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: p || x ? C.brand : C.border, backgroundColor: p ? C.brand : x ? C.brandSoft : C.bg, alignItems: 'center', justifyContent: 'center' }}><T s={13} f={F.x} c={p ? C.onBrand : x ? C.brand : C.mute}>{k + 1}</T></View>{k < i.rows.length - 1 && <View style={{ flex: 1, width: 2, backgroundColor: p ? C.brandLine : C.line }} />}</View>
+          <View style={{ flex: 1, paddingTop: 3 }}><T f={F.b}>{fullDate(r.date)}</T><T s={13} f={F.s} c={x && r.date < today ? C.warnText : p || x ? C.brand : C.mute}>{p ? 'Paid' : x ? `Next, ${inDays(r.date, today).toLowerCase()}${r.had ? `, ${fmt(r.had)} paid` : ''}` : 'Coming up'}</T></View><T f={F.b} style={{ paddingTop: 3 }}>{cash(r.amt)}</T>
         </View>
       ); })}</View>
     </Page>{pay.sheet}</>
@@ -78,7 +78,7 @@ export function LoanEdit({ id }: { id?: string }) {
     change((d) => ({ ...d, loans: l ? d.loans.map((x) => (x.id === l.id ? n : x)) : [...d.loans, n], tx: !l && v.now ? [...d.tx, t] : d.tx })); say(`Loan from ${who} saved`); back();
   };
   return (
-    <Page foot={<Btn kind="warn" onPress={save}>{l ? 'Save changes' : 'Save loan'}</Btn>}>
+    <Page foot={<Btn onPress={save}>{l ? 'Save changes' : 'Save loan'}</Btn>}>
       <SubHead title={l ? 'Edit loan' : 'Add a loan'} />
       <Field label="Who lent you the money?" value={v.who} onChangeText={(who) => set({ who })} placeholder="A friend’s name" maxLength={30} />
       <NumField label={`How much did you borrow? (${sym()})`} value={v.amt} onNum={(x) => set({ amt: x })} placeholder="0" />
@@ -87,7 +87,7 @@ export function LoanEdit({ id }: { id?: string }) {
       <NumField label={`Pay back each month (${sym()})`} value={v.per} onNum={(x) => set({ per: x })} placeholder="5,000" />
       <Chips cols={4} items={['1000', '2500', '5000', '10000']} names={['1,000', '2,500', '5,000', '10,000']} value={v.per} onPick={(x) => set({ per: x })} />
       <View style={{ flexDirection: 'row', gap: 8 }}><View style={{ flex: 1 }}><DateField label="Borrowed on" value={v.on} max={today} onDate={(on) => set({ on })} /></View><View style={{ flex: 1 }}><DateField label={l ? 'First payment' : 'Next payment'} value={v.first} onDate={(first) => set({ first })} /></View></View>
-      <Card style={{ backgroundColor: C.warnSoft, gap: 4 }}><T s={20} f={F.x} c={C.warnText}>{count && count <= 600 ? `${count} payment${count === 1 ? '' : 's'}` : 'Your plan shows here'}</T><T>{count && count <= 600 ? `All paid back in ${monthYear(addMonths(v.first, count - 1))}.` : 'Type the amount and what you can pay each month.'}</T></Card>
+      <Card style={{ backgroundColor: C.brandSoft, gap: 4 }}><T s={20} f={F.x} c={C.brand}>{count && count <= 600 ? `${count} payment${count === 1 ? '' : 's'}` : 'Your plan shows here'}</T><T>{count && count <= 600 ? `All paid back in ${monthYear(addMonths(v.first, count - 1))}.` : 'Type the amount and what you can pay each month.'}</T></Card>
       {!l && <Toggle label="Add this money to my balance" text="Turn on only if you are getting it now" on={v.now} onChange={(now) => set({ now })} />}<Err>{err}</Err>
     </Page>
   );

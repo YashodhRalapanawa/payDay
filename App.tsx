@@ -21,7 +21,7 @@ import { Setup } from './src/screens/Setup';
 import { Spending } from './src/screens/Spending';
 import { StoreProvider, useStore } from './src/store';
 import { applyTheme, C, F } from './src/theme';
-import { Btn, Dialog, Empty, Link, Page, Press, Sheet, T, Toast } from './src/ui';
+import { Btn, CatIcon, Dialog, Empty, Link, Page, Press, Sheet, T, Toast } from './src/ui';
 
 const TABS: { name: Route['name']; icon: IconName; label: string }[] = [{ name: 'home', icon: 'home', label: 'Home' }, { name: 'spending', icon: 'spend', label: 'Spending' }, { name: 'goals', icon: 'goal', label: 'Goals' }, { name: 'profile', icon: 'user', label: 'Profile' }];
 
@@ -51,27 +51,26 @@ function Shell() {
   /* Lock again after a minute away from the app. */
   useEffect(() => { const s = AppState.addEventListener('change', (a) => { if (a !== 'active') away.current = away.current || Date.now(); else { if (away.current && Date.now() - away.current > 60000 && pin.current) setOpen(false); away.current = 0; } }); return () => s.remove(); }, []);
   if (!ready) return null;
-  const wrap = (x: React.ReactNode) => <View key={light ? 'light' : 'dark'} style={{ flex: 1, backgroundColor: C.bg }}><StatusBar style={light ? 'dark' : 'light'} />{x}{light && Platform.OS === 'web' && i.top > 0 && <View aria-hidden style={{ position: 'absolute', top: 0, left: 0, right: 0, height: i.top, backgroundColor: '#0B0B0C', zIndex: 30 }} />}</View>;
+  const wrap = (x: React.ReactNode) => <View key={light ? 'light' : 'dark'} style={{ flex: 1, backgroundColor: C.bg }}><StatusBar style={light && data.settings && route.name !== 'home' ? 'dark' : 'light'} />{x}{light && Platform.OS === 'web' && i.top > 0 && <View aria-hidden style={{ position: 'absolute', top: 0, left: 0, right: 0, height: i.top, backgroundColor: C.hero, zIndex: 30 }} />}</View>;
   if (loadError) return wrap(<><Empty icon="warn" title="Your data could not be read" text="Close PayDay fully and open it again. If you still see this, bring back your last backup." action={<Btn onPress={async () => { try { const d = await pickBackup(); if (d) change(() => d); } catch (e: any) { say(e.message); } }}>Bring back a backup</Btn>} /><Toast gap={Math.max(i.bottom, 16)} /></>);
   if (!data.settings) return wrap(<><Setup /><Toast gap={Math.max(i.bottom, 16)} /></>);
   if (data.pin && !open) return wrap(<Lock open={() => setOpen(true)} />);
   const tab = TABS.some((t) => t.name === route.name);
-  const tabBtn = (t: (typeof TABS)[number]) => { const on = t.name === route.name; return <Press key={t.name} role="link" onPress={() => go({ name: t.name } as Route)} label={t.label} style={{ flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 4 }}><Icon name={t.icon} color={on ? C.gold : C.mute} /><T s={12} f={on ? F.b : F.m} c={on ? C.gold : C.mute}>{t.label}</T></Press>; };
-  const opt = (kind: 'out' | 'in' | 'save', title: string, text: string, icon: IconName) => <Press onPress={() => { setMenu(false); go({ name: 'add', kind }); }} label={title} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingHorizontal: 14, borderRadius: 18, backgroundColor: C.raised }}><Icon name={icon} color={C.gold} size={24} /><View style={{ flex: 1 }}><T s={17} f={F.b}>{title}</T><T s={14} c={C.mute}>{text}</T></View><Icon name="next" color={C.mute} size={18} /></Press>;
+  const tabBtn = (t: (typeof TABS)[number]) => { const on = t.name === route.name; return <Press key={t.name} role="link" onPress={() => go({ name: t.name } as Route)} label={t.label} style={{ flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 3 }}><View style={{ width: 52, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.brandSoft : 'transparent' }}><Icon name={t.icon} color={on ? C.brand : C.mute} width={on ? 2.4 : 2} /></View><T s={12} f={on ? F.b : F.m} c={on ? C.text : C.mute}>{t.label}</T></Press>; };
+  const opt = (kind: 'out' | 'in' | 'save', title: string, text: string, icon: IconName) => <Press onPress={() => { setMenu(false); go({ name: 'add', kind }); }} label={title} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingHorizontal: 14, borderRadius: 18, backgroundColor: C.raised }}><CatIcon name={icon} size={44} /><View style={{ flex: 1 }}><T s={17} f={F.b}>{title}</T><T s={14} c={C.mute}>{text}</T></View><Icon name="next" color={C.mute} size={18} /></Press>;
   return wrap(
     <>
       {saveError && <View role="alert" style={{ backgroundColor: C.warnSoft, padding: 12, paddingTop: 12 + i.top }}><T f={F.s}>PayDay could not save your last change. Your phone may be full. Save a backup from Profile now.</T></View>}
       <View key={JSON.stringify(route)} style={{ flex: 1 }}><Screen r={route} /></View>
       <Toast gap={tab ? 10 : Math.max(i.bottom, 16)} />
-      {tab && <View role="navigation" style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderTopWidth: 1, borderColor: C.line, paddingHorizontal: 12, paddingTop: 10, paddingBottom: Math.max(i.bottom, 14) }}>{TABS.slice(0, 2).map(tabBtn)}<View style={{ flex: 1, alignItems: 'center' }}><Press onPress={() => setMenu(true)} label="Add" style={{ width: 56, height: 56, borderRadius: 20, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" color={C.onGold} size={26} width={2.5} /></Press></View>{TABS.slice(2).map(tabBtn)}</View>}
-      {menu && <Sheet title="What do you want to add?" onClose={() => setMenu(false)}>{opt('out', 'Add expense', 'Something you paid for', 'cart')}{opt('in', 'Add income', 'Salary, freelance or other money in', 'in')}{opt('save', 'Add savings', 'Put money into a goal', 'jar')}</Sheet>}
+      {tab && <View role="navigation" style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderTopWidth: 1, borderColor: C.line, paddingHorizontal: 12, paddingTop: 8, paddingBottom: Math.max(i.bottom, 10) }}>{TABS.slice(0, 2).map(tabBtn)}<View style={{ flex: 1, alignItems: 'center' }}><Press onPress={() => setMenu(true)} label="Add" style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: C.sun, alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" color={C.onSun} size={26} width={2.6} /></Press></View>{TABS.slice(2).map(tabBtn)}</View>}
+      {menu && <Sheet title="What are you adding?" onClose={() => setMenu(false)}>{opt('out', 'Add expense', 'Something you paid for', 'cart')}{opt('in', 'Add income', 'Salary, freelance and more', 'in')}{opt('save', 'Add savings', 'Put money into a goal', 'jar')}</Sheet>}
     </>
   );
 }
 export default function App() {
   const [ok, bad] = useFonts({
     Manrope500: require('./assets/fonts/Manrope_500Medium.ttf'), Manrope600: require('./assets/fonts/Manrope_600SemiBold.ttf'), Manrope700: require('./assets/fonts/Manrope_700Bold.ttf'), Manrope800: require('./assets/fonts/Manrope_800ExtraBold.ttf'),
-    Playfair700: require('./assets/fonts/PlayfairDisplay_700Bold.ttf'), Playfair800: require('./assets/fonts/PlayfairDisplay_800ExtraBold.ttf'),
   });
   return (
     <SafeAreaProvider>{(ok || bad) && <StoreProvider><NavProvider><View style={[{ flex: 1, width: '100%' }, Platform.OS === 'web' && { maxWidth: 480, alignSelf: 'center' }]}><Shell /></View></NavProvider></StoreProvider>}</SafeAreaProvider>
