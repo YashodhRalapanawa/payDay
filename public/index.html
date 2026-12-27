@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <meta name="theme-color" content="#0B0B0C" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="PayDay" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <style id="expo-reset">
+      html, body { height: 100%; margin: 0; background: #0B0B0C; overscroll-behavior: none; }
+      body { overflow: hidden; -webkit-tap-highlight-color: transparent; }
+      #root { display: flex; height: 100%; flex: 1; }
+      :focus-visible { outline: 2px solid #E8CFA0; outline-offset: 2px; }
+      input { min-width: 0; }
+    </style>
+    <script>
+      if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+    </script>
+  </head>
+  <body>
+    <noscript>PayDay needs JavaScript to run.</noscript>
+    <div id="root"></div>
+  </body>
+</html>
