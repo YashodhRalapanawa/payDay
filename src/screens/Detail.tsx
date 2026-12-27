@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { cash, catOf, deleteTx, fullDate, IN_CATS, OUT_CATS, rs, sym } from '../money';
+import { cash, catOf, deleteTx, fullDate, IN_CATS, maxRepay, OUT_CATS, rs, sym } from '../money';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { C, F } from '../theme';
@@ -31,6 +31,7 @@ export function Edit({ id }: { id: string }) {
   const save = () => {
     const n = Number(v.amt);
     if (!n) return setErr('Type an amount.');
+    const max = maxRepay(data, t); if (n > max && n > -t.amt) return setErr(`This repayment can be ${cash(max)} at most. That is all you owe on this loan.`);
     change((d) => ({ ...d, tx: d.tx.map((x) => (x.id === id ? { ...x, name: v.name.trim() || v.cat, cat: v.cat, date: v.date, note: v.note.trim(), amt: inc ? n : -n } : x)) }));
     say('Changes saved'); back();
   };

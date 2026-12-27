@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { cash, catOf, Every, fmt, fullDate, goalInfo, IN_CATS, inDays, loanInfo, near, newestFirst, newId, overview, payRec, perMonth, Rec, shortDay, sym, toDate } from '../money';
+import { billsDue, cash, catOf, cents, Every, fmt, fullDate, goalInfo, IN_CATS, inDays, loanInfo, near, newestFirst, newId, overview, payRec, perMonth, Rec, shortDay, sym, toDate, unpaid } from '../money';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { C, F } from '../theme';
@@ -14,11 +14,12 @@ function usePay() {
 }
 export function Bills() {
   const { data, today } = useStore(), { go } = useNav(), pay = usePay(), o = overview(data, today), all = data.recs.filter((r) => r.kind === 'bill'), add = () => go({ name: 'recEdit', kind: 'bill' });
-  const open = all.filter((r) => !r.done).sort((a, b) => (a.due < b.due ? -1 : 1)), late = open.filter((r) => r.due < today), soon = open.filter((r) => r.due >= today && r.due < o.next), later = open.filter((r) => r.due >= today && r.due >= o.next);
-  const paid = data.tx.filter((t) => t.recId && t.cat === 'Bills' && t.date >= o.start && t.date <= today).sort(newestFirst), left = [...late, ...soon].reduce((a, r) => a + r.amt, 0), done = -paid.reduce((a, t) => a + t.amt, 0);
+  const { late, soon, total: left } = billsDue(data, today, o.next), later = all.filter((r) => !r.done && r.due >= o.next).sort((a, b) => (a.due < b.due ? -1 : 1)).map((r) => ({ r, due: r.due }));
+  const paid = data.tx.filter((t) => t.recId && t.cat === 'Bills' && t.date >= o.start && t.date <= today).sort(newestFirst), done = cents(-paid.reduce((a, t) => a + t.amt, 0));
   if (!all.length && !paid.length) return <Page><SubHead title="Bills" /><Empty icon="bill" title="No bills yet" text="Add rent, power or anything you pay often. PayDay reminds you inside the app before each one." action={<Btn onPress={add}>Add a bill</Btn>} /></Page>;
-  const group = (title: string, l: Rec[], c: string) => l.length > 0 && <View><Row><T f={F.b} c={c}>{title}</T><T f={F.b} c={C.mute}>{cash(l.reduce((a, r) => a + r.amt, 0))}</T></Row>
-    {l.map((r) => <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, borderTopWidth: 1, borderColor: C.line }}><Press onPress={() => go({ name: 'rec', id: r.id })} label={`${r.name}, ${inDays(r.due, today)}`} style={{ flex: 1, minHeight: 56, justifyContent: 'center' }}><T s={16} f={F.b}>{r.name}</T><T s={14} c={c === C.mute ? C.mute : c}>{r.due < today ? inDays(r.due, today) : `${shortDay(r.due)}, ${inDays(r.due, today).toLowerCase()}`}</T></Press><T s={16} f={F.b}>{fmt(r.amt)}</T><Btn label={`Pay ${r.name}`} kind={r.due < today ? 'warn' : c === C.mute ? 'grey' : 'steel'} onPress={() => pay.ask(r)} style={{ minHeight: 44, paddingVertical: 6, minWidth: 72 }}>Pay</Btn></View>)}</View>;
+  /* A bill missed more than once has a row for each date. Payments go to the oldest date, so only that row has the Pay button. */
+  const group = (title: string, l: { r: Rec; due: string }[], c: string) => l.length > 0 && <View><Row><T f={F.b} c={c}>{title}</T><T f={F.b} c={C.mute}>{cash(l.reduce((a, x) => a + x.r.amt, 0))}</T></Row>
+    {l.map(({ r, due }) => <View key={r.id + due} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, borderTopWidth: 1, borderColor: C.line }}><Press onPress={() => go({ name: 'rec', id: r.id })} label={`${r.name}, ${inDays(due, today)}`} style={{ flex: 1, minHeight: 56, justifyContent: 'center' }}><T s={16} f={F.b}>{r.name}</T><T s={14} c={c === C.mute ? C.mute : c}>{due < today ? `${shortDay(due)}, ${inDays(due, today)}` : `${shortDay(due)}, ${inDays(due, today).toLowerCase()}`}</T></Press><T s={16} f={F.b}>{fmt(r.amt)}</T>{due === r.due && <Btn label={`Pay ${r.name}`} kind={due < today ? 'warn' : c === C.mute ? 'grey' : 'steel'} onPress={() => pay.ask(r)} style={{ minHeight: 44, paddingVertical: 6, minWidth: 72 }}>Pay</Btn>}</View>)}</View>;
   return (
     <><Page>
       <SubHead title="Bills" right={<IconBtn name="plus" label="Add a bill" onPress={add} />} />
@@ -34,7 +35,7 @@ export function Income() {
   const { data, today } = useStore(), { go } = useNav(), pay = usePay(), o = overview(data, today), l = data.recs.filter((r) => r.kind === 'in').sort((a, b) => (a.done === b.done ? (a.due < b.due ? -1 : 1) : a.done ? 1 : -1)), add = () => go({ name: 'recEdit', kind: 'in' });
   const got = data.tx.filter((t) => t.amt > 0 && t.date >= o.start && t.date <= today).sort(newestFirst);
   const come = l.reduce((a, r) => a + perMonth(r), 0), bills = data.recs.filter((r) => r.kind === 'bill').reduce((a, r) => a + perMonth(r), 0), loans = data.loans.reduce((a, x) => a + (loanInfo(x, data.tx).next ? Math.min(x.per, loanInfo(x, data.tx).left) : 0), 0), goals = data.goals.reduce((a, g) => a + goalInfo(g, today).per, 0), spend = data.settings!.limit;
-  const plan = [['Bills', bills, C.steel, 'bills'], ['Loans', loans, C.warn, 'loans'], ['Goals', goals, C.gold, 'goals'], ['Spending money', spend, C.violet, 'spending']].filter((p) => p[1]) as [string, number, string, any][], free = come - bills - loans - goals - spend;
+  const plan = [['Bills', bills, C.steel, 'bills'], ['Loans', loans, C.warn, 'loans'], ['Goals', goals, C.gold, 'goals'], ['Spending money', spend, C.violet, 'spending']].filter((p) => p[1]) as [string, number, string, any][], free = cents(come - bills - loans - goals - spend);
   return (
     <><Page>
       <SubHead title="My income" right={<IconBtn name="plus" label="Add income that repeats" onPress={add} />} />
@@ -55,13 +56,13 @@ export function Income() {
 export function RecDetail({ id }: { id: string }) {
   const { data, today, change, say } = useStore(), { go, back } = useNav(), pay = usePay(), [ask, setAsk] = useState(false), r = data.recs.find((x) => x.id === id);
   if (!r) return <Page><SubHead title="Not found" /><Empty icon="search" title="This one is gone" text="It was deleted." /></Page>;
-  const bill = r.kind === 'bill', late = !r.done && r.due < today, hist = data.tx.filter((t) => t.recId === id).sort(newestFirst), edit = () => go({ name: 'recEdit', id, kind: r.kind });
+  const bill = r.kind === 'bill', late = !r.done && r.due < today, owed = bill ? unpaid(r, data.tx, today).length : 0, hist = data.tx.filter((t) => t.recId === id).sort(newestFirst), edit = () => go({ name: 'recEdit', id, kind: r.kind });
   return (
     <>
       <Page foot={<View style={{ gap: 10 }}>{!r.done && <Btn kind={bill ? 'steel' : 'gold'} onPress={() => pay.ask(r)}>{bill ? 'Mark as paid' : 'Mark as received'}</Btn>}<Btn kind="danger" icon="trash" onPress={() => setAsk(true)}>{bill ? 'Delete bill' : 'Delete income'}</Btn></View>}>
         <SubHead title={r.name} right={<IconBtn name="edit" label="Edit" onPress={edit} />} />
         <View style={{ gap: 10 }}><Tag icon={r.done ? 'check' : late ? 'warn' : 'cal'} c={r.done ? C.gold : late ? C.warnText : C.steel} bg={r.done ? C.goldSoft : late ? C.warnSoft : C.steelSoft}>{r.done ? (bill ? 'Paid' : 'Received') : late ? 'Late' : 'Coming up'}</Tag><T s={48} f={F.x} style={{ letterSpacing: -1.2 }}>{cash(r.amt)}</T>{!r.done && <T s={16} f={F.s} c={C.mute}>{shortDay(r.due)}, {inDays(r.due, today).toLowerCase()}</T>}</View>
-        <Card><KV k={bill ? 'Next due' : 'Next expected'} v={r.done ? 'Finished' : fullDate(r.due)} /><Line /><KV k="Repeats" v={EVERY_WORDS[EVERY.indexOf(r.every)]} /><Line /><KV k="Reminder" v={data.mute.includes(bill ? 'bill' : 'income') ? 'Off' : bill ? '3 days before, in the app' : 'On the day, in the app'} /></Card>
+        <Card><KV k={bill ? 'Next due' : 'Next expected'} v={r.done ? 'Finished' : fullDate(r.due)} />{owed > 1 && <><Line /><KV k="Not paid yet" v={`${owed} payments, ${cash(r.amt * owed)}`} c={C.warnText} /></>}<Line /><KV k="Repeats" v={EVERY_WORDS[EVERY.indexOf(r.every)]} /><Line /><KV k="Reminder" v={data.mute.includes(bill ? 'bill' : 'income') ? 'Off' : bill ? '3 days before, in the app' : 'On the day, in the app'} /></Card>
         <View style={{ gap: 4 }}><H2>{bill ? 'Payment history' : 'History'}</H2>{hist.slice(0, 12).map((t) => <TxRow key={t.id} t={t} sub={fullDate(t.date)} />)}{!hist.length && <T c={C.mute}>Nothing yet.</T>}</View>
       </Page>{pay.sheet}
       {ask && <Dialog title={`Delete ${r.name}?`} text="Its reminders stop. What you already paid or received stays in your transactions." yes="Delete" no="Keep it" onNo={() => setAsk(false)} onYes={() => { change((d) => ({ ...d, recs: d.recs.filter((x) => x.id !== id) })); say(`${r.name} deleted`); back(); }} />}

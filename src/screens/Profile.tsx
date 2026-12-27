@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { pickBackup, saveBackup } from '../backup';
 import { Icon, IconName } from '../icons';
-import { allSaved, cash, Data, EMPTY, iso, loanInfo, near, ordinal, overview, rs } from '../money';
+import { allSaved, billsDue, cash, Data, EMPTY, iso, loanInfo, near, ordinal, overview, rs } from '../money';
 import { Route, useNav } from '../nav';
 import { useStore } from '../store';
 import { C, F } from '../theme';
@@ -10,7 +10,7 @@ import { Btn, Card, Dialog, H1, IconBtn, Page, Press, Row, SubHead, T } from '..
 import { SettingsForm } from './Setup';
 
 export function Profile() {
-  const { data, today } = useStore(), { go } = useNav(), s = data.settings!, o = overview(data, today), owe = data.loans.reduce((a, l) => a + loanInfo(l, data.tx).left, 0), bills = data.recs.filter((r) => r.kind === 'bill' && !r.done && r.due < o.next).reduce((a, r) => a + r.amt, 0);
+  const { data, today } = useStore(), { go } = useNav(), s = data.settings!, o = overview(data, today), owe = data.loans.reduce((a, l) => a + loanInfo(l, data.tx).left, 0), bills = billsDue(data, today, o.next).total;
   const item = (icon: IconName, l: string, v: string, to: Route, first?: boolean) => <Press key={l} onPress={() => go(to)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, borderTopWidth: first ? 0 : 1, borderColor: C.line }}><Icon name={icon} color={C.gold} /><T s={16} f={F.s} style={{ flex: 1 }}>{l}</T><T s={14} f={F.s} c={C.mute}>{v}</T><Icon name="next" color={C.mute} size={18} /></Press>;
   const box = { paddingVertical: 0, gap: 0 };
   return (

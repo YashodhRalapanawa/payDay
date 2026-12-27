@@ -3,9 +3,9 @@ import { Platform, Pressable, ScrollView, StyleProp, Text, TextInput, TextInputP
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, IconName } from './icons';
 import Svg, { Circle } from 'react-native-svg';
-import { addDays, iso, near, raw, sym } from './money';
+import { addDays, cash, group, iso, near, sym, typed } from './money';
 import { useNav } from './nav';
-import { useStore } from './store';
+import { justSaved, useStore } from './store';
 import { C, F } from './theme';
 
 type TP = { role?: "alert"; children: ReactNode; s?: number; c?: string; f?: string; style?: StyleProp<TextStyle>; lines?: number };
@@ -29,7 +29,7 @@ export const CatIcon = ({ name, size = 40, color = C.gold }: { name: IconName; s
 );
 export function Press({ children, onPress, style, label, on, disabled, role = 'button' }: { children: ReactNode; onPress: () => void; style?: StyleProp<ViewStyle>; label?: string; on?: boolean; disabled?: boolean; role?: 'button' | 'link' }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} role={role} aria-label={label} aria-pressed={on} style={({ pressed }) => [style, pressed && { opacity: 0.7 }]}>{children}</Pressable>
+    <Pressable onPress={() => { if (!justSaved()) onPress(); }} disabled={disabled} role={role} aria-label={label} aria-pressed={on} style={({ pressed }) => [style, pressed && { opacity: 0.7 }]}>{children}</Pressable>
   );
 }
 export const IconBtn = ({ name, onPress, label, bg = C.card }: { name: IconName; onPress: () => void; label: string; bg?: string }) => (
@@ -69,8 +69,9 @@ export const Field = ({ label, hint, ...p }: { label: string; hint?: string } & 
   <View style={{ gap: 6 }}><T s={14} f={F.s} c={C.mute}>{label}</T><TextInput aria-label={label} placeholderTextColor={C.grey} {...p} style={box()} />{hint ? <T s={13} c={C.mute}>{hint}</T> : null}</View>
 );
 export const digits = (t: string) => t.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '').slice(0, 8);
-export const NumField = ({ value, onNum, ...p }: { label: string; hint?: string; value: string; onNum: (t: string) => void; placeholder?: string }) => (
-  <Field {...p} value={value.replace(/\B(?=(\d{3})+(?!\d))/g, ',')} onChangeText={(t) => onNum(digits(t))} inputMode="numeric" />
+/* An amount of money, cents allowed. `whole` is for plain numbers such as a day. */
+export const NumField = ({ value, onNum, whole, ...p }: { whole?: boolean; label: string; hint?: string; value: string; onNum: (t: string) => void; placeholder?: string }) => (
+  <Field {...p} value={group(value)} onChangeText={(t) => onNum(whole ? digits(t) : typed(t, t.length > group(value).length + 1))} inputMode={whole ? 'numeric' : 'decimal'} />
 );
 export function DateField({ label, value, max, onDate }: { label: string; value: string; max?: string; onDate: (d: string) => void }) {
   return (
@@ -144,9 +145,10 @@ export const Toggle = ({ label, text, on, onChange }: { label: string; text?: st
   </Pressable>
 );
 export function PaySheet({ title, text, amt, max, today, yes, onSave, onClose }: { title: string; text: string; amt: number; max?: number; today: string; yes: string; onSave: (amt: number, date: string) => void; onClose: () => void }) {
-  const [v, setV] = useState(String(amt)), [date, setDate] = useState(today), [err, setErr] = useState('');
-  const go = () => { const n = Number(v); if (!n) return setErr('Type an amount.'); if (max && n > max) return setErr(`Only ${raw(max)} is left to pay.`); onSave(n, date); };
-  return <Sheet title={title} onClose={onClose}><T c={C.mute}>{text}</T><NumField label={`Amount (${sym()})`} value={v} onNum={(x) => { setV(x); setErr(''); }} /><DateField label="Date" value={date} max={today} onDate={setDate} /><Err>{err}</Err><Btn onPress={go}>{yes}</Btn></Sheet>;
+  /* With amounts hidden, do not fill in the real figure. Leaving it empty means the usual amount. */
+  const { hide } = useStore().data, [v, setV] = useState(hide ? '' : String(amt)), [date, setDate] = useState(today), [err, setErr] = useState('');
+  const go = () => { const n = hide && !v ? amt : Number(v); if (!n) return setErr('Type an amount.'); if (max && n > max) return setErr(`Only ${cash(max)} is left to pay.`); onSave(n, date); };
+  return <Sheet title={title} onClose={onClose}><T c={C.mute}>{text}</T><NumField label={`Amount (${sym()})`} value={v} onNum={(x) => { setV(x); setErr(''); }} placeholder={hide ? '•••' : undefined} hint={hide ? 'Leave this empty to use the planned amount.' : undefined} /><DateField label="Date" value={date} max={today} onDate={setDate} /><Err>{err}</Err><Btn onPress={go}>{yes}</Btn></Sheet>;
 }
 export function Sheet({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
   const i = useSafeAreaInsets();
@@ -159,11 +161,12 @@ export function Sheet({ title, children, onClose }: { title: string; children: R
     </View>
   );
 }
-export function Toast({ lift }: { lift: number }) {
+/* Takes its own space at the bottom, so it never covers a button. */
+export function Toast({ gap }: { gap: number }) {
   const { toast, say } = useStore();
   if (!toast) return null;
   return (
-    <View aria-live="polite" style={{ position: 'absolute', zIndex: 8, left: 20, right: 20, bottom: lift, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.goldSoft, borderWidth: 1, borderColor: C.goldLine, borderRadius: 16, padding: 14 }}>
+    <View aria-live="polite" style={{ marginHorizontal: 20, marginTop: 8, marginBottom: gap, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.goldSoft, borderWidth: 1, borderColor: C.goldLine, borderRadius: 16, padding: 14 }}>
       <Icon name="check" color={C.gold} size={20} /><T f={F.s} style={{ flex: 1 }}>{toast}</T><Link onPress={() => say('')}>OK</Link>
     </View>
   );

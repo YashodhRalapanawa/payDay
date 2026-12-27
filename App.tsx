@@ -28,7 +28,7 @@ const TABS: { name: Route['name']; icon: IconName; label: string }[] = [{ name: 
 function Screen({ r }: { r: Route }) {
   switch (r.name) {
     case 'home': return <Home />; case 'spending': return <Spending />; case 'goals': return <Goals />; case 'profile': return <Profile />;
-    case 'history': return <History />; case 'budgets': return <Budgets />; case 'budget': return <BudgetDetail cat={r.cat} />; case 'budgetEdit': return <BudgetEdit cat={r.cat} />;
+    case 'history': return <History cat={r.cat} />; case 'budgets': return <Budgets />; case 'budget': return <BudgetDetail cat={r.cat} />; case 'budgetEdit': return <BudgetEdit cat={r.cat} />;
     case 'bills': return <Bills />; case 'income': return <Income />; case 'rec': return <RecDetail id={r.id} />; case 'recEdit': return <RecEdit id={r.id} kind={r.kind} />;
     case 'loans': return <Loans />; case 'loan': return <LoanDetail id={r.id} />; case 'plan': return <LoanPlan id={r.id} />; case 'loanEdit': return <LoanEdit id={r.id} />;
     case 'goal': return <GoalDetail id={r.id} />; case 'goalEdit': return <GoalEdit id={r.id} />; case 'savings': return <Savings />;
@@ -52,8 +52,8 @@ function Shell() {
   useEffect(() => { const s = AppState.addEventListener('change', (a) => { if (a !== 'active') away.current = away.current || Date.now(); else { if (away.current && Date.now() - away.current > 60000 && pin.current) setOpen(false); away.current = 0; } }); return () => s.remove(); }, []);
   if (!ready) return null;
   const wrap = (x: React.ReactNode) => <View key={light ? 'light' : 'dark'} style={{ flex: 1, backgroundColor: C.bg }}><StatusBar style={light ? 'dark' : 'light'} />{x}{light && Platform.OS === 'web' && i.top > 0 && <View aria-hidden style={{ position: 'absolute', top: 0, left: 0, right: 0, height: i.top, backgroundColor: '#0B0B0C', zIndex: 30 }} />}</View>;
-  if (loadError) return wrap(<><Empty icon="warn" title="Your data could not be read" text="Close PayDay fully and open it again. If you still see this, bring back your last backup." action={<Btn onPress={async () => { try { const d = await pickBackup(); if (d) change(() => d); } catch (e: any) { say(e.message); } }}>Bring back a backup</Btn>} /><Toast lift={24} /></>);
-  if (!data.settings) return wrap(<><Setup /><Toast lift={24 + i.bottom} /></>);
+  if (loadError) return wrap(<><Empty icon="warn" title="Your data could not be read" text="Close PayDay fully and open it again. If you still see this, bring back your last backup." action={<Btn onPress={async () => { try { const d = await pickBackup(); if (d) change(() => d); } catch (e: any) { say(e.message); } }}>Bring back a backup</Btn>} /><Toast gap={Math.max(i.bottom, 16)} /></>);
+  if (!data.settings) return wrap(<><Setup /><Toast gap={Math.max(i.bottom, 16)} /></>);
   if (data.pin && !open) return wrap(<Lock open={() => setOpen(true)} />);
   const tab = TABS.some((t) => t.name === route.name);
   const tabBtn = (t: (typeof TABS)[number]) => { const on = t.name === route.name; return <Press key={t.name} role="link" onPress={() => go({ name: t.name } as Route)} label={t.label} style={{ flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 4 }}><Icon name={t.icon} color={on ? C.gold : C.mute} /><T s={12} f={on ? F.b : F.m} c={on ? C.gold : C.mute}>{t.label}</T></Press>; };
@@ -62,8 +62,8 @@ function Shell() {
     <>
       {saveError && <View role="alert" style={{ backgroundColor: C.warnSoft, padding: 12, paddingTop: 12 + i.top }}><T f={F.s}>PayDay could not save your last change. Your phone may be full. Save a backup from Profile now.</T></View>}
       <View key={JSON.stringify(route)} style={{ flex: 1 }}><Screen r={route} /></View>
+      <Toast gap={tab ? 10 : Math.max(i.bottom, 16)} />
       {tab && <View role="navigation" style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderTopWidth: 1, borderColor: C.line, paddingHorizontal: 12, paddingTop: 10, paddingBottom: Math.max(i.bottom, 14) }}>{TABS.slice(0, 2).map(tabBtn)}<View style={{ flex: 1, alignItems: 'center' }}><Press onPress={() => setMenu(true)} label="Add" style={{ width: 56, height: 56, borderRadius: 20, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" color={C.onGold} size={26} width={2.5} /></Press></View>{TABS.slice(2).map(tabBtn)}</View>}
-      <Toast lift={(tab ? 104 : 96) + i.bottom} />
       {menu && <Sheet title="What do you want to add?" onClose={() => setMenu(false)}>{opt('out', 'Add expense', 'Something you paid for', 'cart')}{opt('in', 'Add income', 'Salary, freelance or other money in', 'in')}{opt('save', 'Add savings', 'Put money into a goal', 'jar')}</Sheet>}
     </>
   );

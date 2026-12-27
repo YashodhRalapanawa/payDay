@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { Icon, IconName } from '../icons';
-import { cash, catOf, dayWord, fmt, goalInfo, loanInfo, longDay, near, newestFirst, notes, overview, pct, plain, rs, shortDay, signed, Tx } from '../money';
+import { billsDue, cash, catOf, dayWord, fmt, goalInfo, loanInfo, longDay, near, newestFirst, notes, overview, pct, plain, rs, shortDay, signed, Tx } from '../money';
 import { Route, useNav } from '../nav';
 import { useStore } from '../store';
 import { C, F } from '../theme';
@@ -20,7 +20,7 @@ export function Home() {
   const { data, today, change } = useStore(), { go } = useNav(), o = overview(data, today), over = o.todayLeft < 0;
   const recent = [...data.tx].sort(newestFirst).slice(0, 4), unread = notes(data, today).filter((n) => !data.read.includes(n.id)).length;
   const due = data.tx.length >= 5 && (!data.backupAt || Date.now() - data.backupAt > 7 * 864e5);
-  const bills = data.recs.filter((r) => r.kind === 'bill' && !r.done && r.due < o.next), late = bills.filter((b) => b.due < today).length, left = bills.reduce((a, b) => a + b.amt, 0);
+  const { list: bills, late: { length: late }, total: left } = billsDue(data, today, o.next);
   const loans = data.loans.map((l) => ({ l, i: loanInfo(l, data.tx) })).filter((x) => x.i.left > 0).sort((a, b) => ((a.i.next?.date || '9') < (b.i.next?.date || '9') ? -1 : 1)), owe = loans.reduce((a, x) => a + x.i.left, 0);
   const want = data.goals.reduce((a, g) => a + g.target, 0);
   const stat = (l: string, v: string, c: string, to: Route) => <Press onPress={() => go(to)} style={{ flex: 1 }}><T s={13} f={F.s} c={C.mute}>{l}</T><T s={17} f={F.x} c={c} lines={1}>{v}</T></Press>;

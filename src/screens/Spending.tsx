@@ -1,10 +1,11 @@
 import { View } from 'react-native';
-import { cash, catOf, dayWord, fmt, overview, shortDay, spentOn, week, weekday } from '../money';
+import { cash, catOf, dayWord, fmt, overview, short, shortDay, spentOn, week, weekday } from '../money';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { C, F } from '../theme';
 import { Btn, Card, Donut, Empty, H1, H2, IconBtn, Line, Link, Page, Press, Row, T } from '../ui';
 import { Icon, IconName } from '../icons';
+import { startWith } from './History';
 
 export function Spending() {
   const { data, today } = useStore(), { go } = useNav(), o = overview(data, today), w = week(data, today);
@@ -22,7 +23,7 @@ export function Spending() {
         <View style={{ flexDirection: 'row' }}>
           {w.map((d) => { const t = d.date === today; return (
             <View key={d.date} style={{ flex: 1, height: 152, alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
-              <T s={11} f={t ? F.b : F.s} c={t ? C.text : C.mute} lines={1}>{fmt(d.total)}</T><View style={{ width: 26, height: Math.max(4, (d.total / top) * 96), borderRadius: d.total ? 8 : 2, backgroundColor: !d.total ? C.line : d.total > o.perDay ? C.warn : C.gold }} /><T s={12} f={t ? F.b : F.m} c={t ? C.text : C.mute}>{t ? 'Today' : weekday(d.date)}</T>
+              <T s={11} f={t ? F.b : F.s} c={t ? C.text : C.mute} lines={1}>{short(d.total)}</T><View style={{ width: 26, height: Math.max(4, (d.total / top) * 96), borderRadius: d.total ? 8 : 2, backgroundColor: !d.total ? C.line : d.total > o.perDay ? C.warn : C.gold }} /><T s={12} f={t ? F.b : F.m} c={t ? C.text : C.mute}>{t ? 'Today' : weekday(d.date)}</T>
             </View>
           ); })}
         </View>
@@ -38,7 +39,7 @@ export function Spending() {
             <View style={{ flex: 1 }}><T s={14} f={F.s} c={C.mute}>Most went on</T><T s={20} f={F.x}>{o.cats[0][0]}</T><Link onPress={() => go({ name: 'report' })}>Monthly report</Link></View>
           </View>
           {o.cats.map(([c, v]) => { const b = data.budgets.find((x) => x.cat === c), near = b && v >= b.limit * 0.8; return (
-            <Press key={c} onPress={() => go(b ? { name: 'budget', cat: c } : { name: 'history' })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, borderTopWidth: 1, borderColor: C.line }}>
+            <Press key={c} onPress={() => { if (b) return go({ name: 'budget', cat: c }); startWith(c); go({ name: 'history', cat: c }); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, borderTopWidth: 1, borderColor: C.line }}>
               <View style={{ width: 12, height: 12, borderRadius: 4, backgroundColor: catOf(c).color }} /><T f={F.s} style={{ flex: 1 }}>{c}</T><View style={{ alignItems: 'flex-end' }}><T f={F.b}>{fmt(v)}</T><T s={13} c={near ? C.warnText : C.mute}>{b ? (v > b.limit ? `Over by ${fmt(v - b.limit)}` : `${fmt(b.limit - v)} left`) : `${v / o.expenses < 0.01 ? 'under 1' : Math.round((v / o.expenses) * 100)}%`}</T></View>
             </Press>
           ); })}

@@ -41,9 +41,9 @@ export function SettingsForm({ first, onDone }: { first?: boolean; onDone: () =>
   return (
     <>
       <Field label="Your name (optional)" value={v.name} onChangeText={(name) => set({ name })} placeholder="What should I call you?" maxLength={30} />
-      <NumField label="Which day do you get paid?" value={v.payday} onNum={(t) => set({ payday: t.slice(0, 2) })} placeholder="10" hint={day > 0 && day <= 31 ? `The ${ordinal(day)} of every month` : 'A day of the month, such as 10'} />
+      <NumField whole label="Which day do you get paid?" value={v.payday} onNum={(t) => set({ payday: t.slice(0, 2) })} placeholder="10" hint={day > 0 && day <= 31 ? `The ${ordinal(day)} of every month` : 'A day of the month, such as 10'} />
       <Chips cols={4} items={['1', '10', '25', '30']} value={v.payday} onPick={(payday) => set({ payday })} />
-      <NumField label={`How much can you spend each month? (${sym()})`} value={v.limit} onNum={(t) => set({ limit: t })} placeholder="50,000" hint={limit ? `About ${raw(limit / 30)} a day. Leave out rent and other bills.` : 'For food, travel, shopping. Leave out rent and other bills.'} />
+      <NumField label={`How much can you spend each month? (${sym()})`} value={v.limit} onNum={(t) => set({ limit: t })} placeholder="50,000" hint={limit ? `About ${raw(Math.round(limit / 30))} a day. Leave out rent and other bills.` : 'For food, travel, shopping. Leave out rent and other bills.'} />
       <NumField label={first ? `How much money do you have now? (${sym()})` : `Money you had when you started (${sym()})`} value={v.start} onNum={(t) => set({ start: t })} placeholder="0" hint={first ? 'Cash and bank together, savings too. You can change it later.' : undefined} />
       {err ? <T role="alert" c={C.warnText} f={F.s}>{err}</T> : null}
       <Btn onPress={save} style={{ marginTop: 'auto' }}>{first ? 'Start using PayDay' : 'Save changes'}</Btn>

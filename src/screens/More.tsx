@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Icon } from '../icons';
-import { cash, CURRENCIES, fmt, mon3, month, NOTE_TYPES, notes, shortDay } from '../money';
+import { cash, cents, CURRENCIES, fmt, mon3, month, NOTE_TYPES, notes, short, shortDay } from '../money';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { C, F, Theme } from '../theme';
@@ -38,7 +38,7 @@ export function Alerts() {
 }
 export function Report() {
   const { data, today } = useStore(), [back, setBack] = useState(0), m = month(data, today, back), prev = month(data, today, back + 1), six = Array.from({ length: 6 }, (_, k) => month(data, today, back + 5 - k)), top = Math.max(1, ...six.map((x) => x.spending));
-  const parts = ([['Bills', m.bills, C.steel], ['Loans', m.loans, C.warn], ['Goals', Math.max(0, m.saved), C.gold], ['Spending', m.spending, C.violet]] as [string, number, string][]).filter((p) => p[1] > 0), out = parts.reduce((a, p) => a + p[1], 0), d = m.spending - prev.spending;
+  const parts = ([['Bills', m.bills, C.steel], ['Loans', m.loans, C.warn], ['Goals', Math.max(0, m.saved), C.gold], ['Spending', m.spending, C.violet]] as [string, number, string][]).filter((p) => p[1] > 0), out = parts.reduce((a, p) => a + p[1], 0), d = cents(m.spending - prev.spending);
   const line = !m.count ? 'Nothing was added in this pay month' : back === 0 ? `You have spent ${cash(m.spending)} so far` : !prev.count ? `You spent ${cash(m.spending)}` : d === 0 ? 'You spent the same as the month before' : `You spent ${cash(d)} ${d < 0 ? 'less' : 'more'} than the month before`;
   const older = data.tx.some((t) => t.date < m.start);
   return (
@@ -47,7 +47,7 @@ export function Report() {
       <Row>{older ? <IconBtn name="back" label="Month before" onPress={() => setBack(back + 1)} /> : <View style={{ width: 44 }} />}<View style={{ alignItems: 'center', flex: 1 }}><T s={16} f={F.b}>{back === 0 ? 'This pay month' : `${shortDay(m.start).slice(4)} to ${shortDay(m.end).slice(4)}`}</T><T s={13} c={C.mute}>{back === 0 ? `Since ${shortDay(m.start)}` : m.start.slice(0, 4)}</T></View>{back > 0 ? <IconBtn name="next" label="Month after" onPress={() => setBack(back - 1)} /> : <View style={{ width: 44 }} />}</Row>
       <T s={24} f={F.x} style={{ lineHeight: 31 }}>{line}</T>
       <View style={{ flexDirection: 'row', gap: 12 }}><Card style={{ flex: 1, gap: 2 }}><T s={14} f={F.s} c={C.mute}>Money in</T><T s={20} f={F.x} c={C.gold}>{cash(m.income)}</T></Card><Card style={{ flex: 1, gap: 2 }}><T s={14} f={F.s} c={C.mute}>Money out</T><T s={20} f={F.x}>{cash(m.bills + m.loans + m.spending)}</T></Card></View>
-      <Card><T s={14} f={F.s} c={C.mute}>Spending by pay month</T><View style={{ flexDirection: 'row' }}>{six.map((x, k) => <View key={x.start} style={{ flex: 1, height: 148, alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}><T s={11} f={F.b} c={k === 5 ? C.text : C.mute}>{fmt(x.spending)}</T><View style={{ width: 32, height: Math.max(4, (x.spending / top) * 96), borderRadius: x.spending ? 10 : 2, backgroundColor: !x.spending ? C.line : k === 5 ? C.gold : C.dim }} /><T s={13} f={F.s} c={k === 5 ? C.text : C.mute}>{mon3(x.start)}</T></View>)}</View><T s={13} c={C.mute}>Bills and loan payments are not counted in this chart.</T></Card>
+      <Card><T s={14} f={F.s} c={C.mute}>Spending by pay month</T><View style={{ flexDirection: 'row' }}>{six.map((x, k) => <View key={x.start} style={{ flex: 1, height: 148, alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}><T s={11} f={F.b} c={k === 5 ? C.text : C.mute}>{short(x.spending)}</T><View style={{ width: 32, height: Math.max(4, (x.spending / top) * 96), borderRadius: x.spending ? 10 : 2, backgroundColor: !x.spending ? C.line : k === 5 ? C.gold : C.dim }} /><T s={13} f={F.s} c={k === 5 ? C.text : C.mute}>{mon3(x.start)}</T></View>)}</View><T s={13} c={C.mute}>Bills and loan payments are not counted in this chart.</T></Card>
       {out > 0 && <View style={{ gap: 12 }}><H2>Where your money went</H2><View style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}><Donut parts={parts.map((p) => ({ v: p[1], c: p[2] }))} label="Total" value={fmt(out)} /><View style={{ flex: 1 }}>{parts.map((p) => <Row key={p[0]} style={{ minHeight: 34 }}><View style={{ width: 12, height: 12, borderRadius: 4, backgroundColor: p[2] }} /><T f={F.s} style={{ flex: 1 }}>{p[0]}</T><T f={F.b}>{fmt(p[1])}</T></Row>)}</View></View></View>}
     </Page>
   );
@@ -61,8 +61,8 @@ export function Look() {
     </Page>
   );
 }
-export function PinPad({ title, text, onPin, foot }: { title: string; text: string; onPin: (p: string) => string | void; foot?: React.ReactNode }) {
-  const [p, setP] = useState(''), [err, setErr] = useState('');
+export function PinPad({ title, text, fail = '', onPin, foot }: { title: string; text: string; fail?: string; onPin: (p: string) => string | void; foot?: React.ReactNode }) {
+  const [p, setP] = useState(''), [err, setErr] = useState(fail);
   const hit = (k: string) => { setErr(''); const n = k === 'del' ? p.slice(0, -1) : (p + k).slice(0, 4); if (n.length < 4) return setP(n); setP(''); setErr(onPin(n) || ''); };
   return (
     <View style={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 18 }}>
@@ -73,12 +73,12 @@ export function PinPad({ title, text, onPin, foot }: { title: string; text: stri
   );
 }
 export function Security() {
-  const { data, change, say } = useStore(), [step, setStep] = useState<'' | 'new' | 'off'>(''), [first, setFirst] = useState('');
+  const { data, change, say } = useStore(), [step, setStep] = useState<'' | 'new' | 'off'>(''), [first, setFirst] = useState(''), [fail, setFail] = useState('');
   if (step === 'off') return <Page><SubHead title="Turn off PIN" /><PinPad title="Type your PIN" text="To turn the lock off" onPin={(p) => { if (p !== data.pin) return 'That PIN is not right.'; change((d) => ({ ...d, pin: '' })); setStep(''); say('PIN is off'); }} /></Page>;
-  if (step === 'new') return <Page><SubHead title="Set a PIN" /><PinPad key={first ? 'again' : 'one'} title={first ? 'Type it again' : 'Choose 4 numbers'} text={first ? 'To make sure it is right' : 'You will need this to open PayDay'} onPin={(p) => { if (!first) return setFirst(p); if (p !== first) { setFirst(''); return; } change((d) => ({ ...d, pin: p })); setFirst(''); setStep(''); say('PIN is on'); }} /></Page>;
+  if (step === 'new') return <Page><SubHead title="Set a PIN" /><PinPad key={first ? 'again' : 'one'} title={first ? 'Type it again' : 'Choose 4 numbers'} text={first ? 'To make sure it is right' : 'You will need this to open PayDay'} fail={first ? '' : fail} onPin={(p) => { if (!first) return setFirst(p); if (p !== first) { setFail('Those two PINs were different. Choose 4 numbers again.'); setFirst(''); return; } change((d) => ({ ...d, pin: p })); setFirst(''); setStep(''); say('PIN is on'); }} /></Page>;
   return (
     <Page><SubHead title="Security" />
-      <Card><Toggle label="Ask for a PIN" text="When you open PayDay" on={!!data.pin} onChange={(on) => { setFirst(''); setStep(on ? 'new' : 'off'); }} /><Line /><Toggle label="Hide amounts" text="Shows dots in place of your money" on={data.hide} onChange={(hide) => change((d) => ({ ...d, hide }))} /></Card>
+      <Card><Toggle label="Ask for a PIN" text="When you open PayDay" on={!!data.pin} onChange={(on) => { setFirst(''); setFail(''); setStep(on ? 'new' : 'off'); }} /><Line /><Toggle label="Hide amounts" text="Shows dots in place of your money" on={data.hide} onChange={(hide) => change((d) => ({ ...d, hide }))} /></Card>
       <Card style={{ backgroundColor: C.goldSoft }}><T f={F.b}>If you forget your PIN</T><T>You would have to delete everything and bring back your last backup. Save a backup before you turn it on.</T></Card>
       <T s={14} c={C.mute}>The PIN keeps people out if they pick up your open phone. Your phone’s own lock is still your main protection.</T>
     </Page>

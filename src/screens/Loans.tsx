@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Icon } from '../icons';
-import { addMonths, cash, fmt, fullDate, inDays, Loan, loanInfo, monthYear, near, newId, overview, period, raw, shortDay, sym, Tx } from '../money';
+import { addMonths, cash, cents, fmt, fullDate, inDays, Loan, loanInfo, monthYear, near, newId, overview, period, shortDay, sym, Tx } from '../money';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { C, F } from '../theme';
@@ -11,7 +11,7 @@ import { Avatar, TxRow } from './Home';
 export function Loans() {
   const { data, today } = useStore(), { go } = useNav(), o = overview(data, today), add = () => go({ name: 'loanEdit' });
   const all = data.loans.map((l) => ({ l, i: loanInfo(l, data.tx) })), open = all.filter((x) => x.i.left > 0).sort((a, b) => ((a.i.next?.date || '9') < (b.i.next?.date || '9') ? -1 : 1)), done = all.filter((x) => !x.i.left);
-  const total = open.reduce((a, x) => a + x.l.amt, 0), paid = open.reduce((a, x) => a + x.i.paid, 0), soon = open.reduce((a, x) => a + x.i.rows.filter((r) => r.date < o.next).reduce((b, r) => b + r.amt - r.had, 0), 0), end = open.map((x) => x.i.end).sort().pop();
+  const total = cents(open.reduce((a, x) => a + x.l.amt, 0)), paid = cents(open.reduce((a, x) => a + x.i.paid, 0)), soon = open.reduce((a, x) => a + x.i.rows.filter((r) => r.date < o.next).reduce((b, r) => b + r.amt - r.had, 0), 0), end = open.map((x) => x.i.end).sort().pop();
   if (!all.length) return <Page><SubHead title="Loans" /><Empty icon="loan" title="You owe nothing" text="If a friend lends you money, add it here and you will always know what is left." action={<Btn onPress={add}>Add a loan</Btn>} /></Page>;
   return (
     <Page>
@@ -29,8 +29,8 @@ export function Loans() {
 const Gone = () => <Page><SubHead title="Loan" /><Empty icon="search" title="This one is gone" text="It was deleted." /></Page>;
 function usePay(l?: Loan) {
   const { data, change, today, say } = useStore(), [on, setOn] = useState(false), i = l && loanInfo(l, data.tx);
-  const save = (amt: number, date: string) => { if (!l || !i) return; const t: Tx = { id: newId(), name: `Loan: ${l.who}`, cat: 'Loans', date, amt: -amt, note: '', at: Date.now(), loanId: l.id }; change((d) => ({ ...d, tx: [...d.tx, t] })); setOn(false); say(amt >= i.left ? `${l.who} is all paid back` : `${raw(amt)} paid to ${l.who}`); };
-  return { ask: () => setOn(true), sheet: on && l && i && <PaySheet title="Record a repayment" text={`To ${l.who}. ${raw(i.left)} is left.`} amt={i.next ? i.next.amt : i.left} max={i.left} today={today} yes="Save repayment" onClose={() => setOn(false)} onSave={save} /> };
+  const save = (amt: number, date: string) => { if (!l || !i) return; const t: Tx = { id: newId(), name: `Loan: ${l.who}`, cat: 'Loans', date, amt: -amt, note: '', at: Date.now(), loanId: l.id }; change((d) => ({ ...d, tx: [...d.tx, t] })); setOn(false); say(amt >= i.left ? `${l.who} is all paid back` : `${cash(amt)} paid to ${l.who}`); };
+  return { ask: () => setOn(true), sheet: on && l && i && <PaySheet title="Record a repayment" text={`To ${l.who}. ${cash(i.left)} is left.`} amt={i.next ? i.next.amt : i.left} max={i.left} today={today} yes="Save repayment" onClose={() => setOn(false)} onSave={save} /> };
 }
 export function LoanDetail({ id }: { id: string }) {
   const { data, today, change, say } = useStore(), { go, back } = useNav(), [ask, setAsk] = useState(false), l = data.loans.find((x) => x.id === id), pay = usePay(l);
@@ -70,9 +70,9 @@ export function LoanPlan({ id }: { id: string }) {
 export function LoanEdit({ id }: { id?: string }) {
   const { data, today, change, say } = useStore(), { back } = useNav(), l = data.loans.find((x) => x.id === id), next = period(today, data.settings!.payday).next, [err, setErr] = useState('');
   const [v, put] = useForm({ who: l?.who || '', why: l?.why || '', amt: l ? String(l.amt) : '', before: l?.before ? String(l.before) : '', per: l ? String(l.per) : '', first: l?.first || next, on: l?.on || today, now: false }), set = (p: Partial<typeof v>) => { setErr(''); put(p); };
-  const amt = Number(v.amt), before = Number(v.before), per = Number(v.per), left = amt - before, count = per && left > 0 ? Math.ceil(left / per) : 0, app = l ? -data.tx.filter((t) => t.loanId === l.id && t.amt < 0).reduce((a, t) => a + t.amt, 0) : 0;
+  const amt = Number(v.amt), before = Number(v.before), per = Number(v.per), left = cents(amt - before), count = per && left > 0 ? Math.ceil(left / per) : 0, app = l ? cents(-data.tx.filter((t) => t.loanId === l.id && t.amt < 0).reduce((a, t) => a + t.amt, 0)) : 0;
   const save = () => {
-    const who = v.who.trim(); if (!who) return setErr('Type who lent you the money.'); if (!amt) return setErr('Type how much you borrowed.'); if (before + app > amt) return setErr('You can’t have paid back more than you borrowed.'); if (!per) return setErr('Type how much you pay back each month.'); if (count > 600) return setErr('That would take more than 50 years. Pay back more each month.');
+    const who = v.who.trim(); if (!who) return setErr('Type who lent you the money.'); if (!amt) return setErr('Type how much you borrowed.'); if (cents(before + app) > amt) return setErr('You can’t have paid back more than you borrowed.'); if (!per) return setErr('Type how much you pay back each month.'); if (count > 600) return setErr('That would take more than 50 years. Pay back more each month.');
     const n: Loan = { id: l?.id || newId(), who, why: v.why.trim(), amt, before, per, first: v.first, on: v.on };
     const t: Tx = { id: newId(), name: `Borrowed from ${who}`, cat: 'Borrowed money', date: v.on, amt, note: '', at: Date.now(), loanId: n.id };
     change((d) => ({ ...d, loans: l ? d.loans.map((x) => (x.id === l.id ? n : x)) : [...d.loans, n], tx: !l && v.now ? [...d.tx, t] : d.tx })); say(`Loan from ${who} saved`); back();

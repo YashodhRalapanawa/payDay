@@ -7,6 +7,9 @@ const KEY = 'payday/data';
 type Store = { data: Data; ready: boolean; today: string; saveError: boolean; loadError: boolean; change: (fn: (d: Data) => Data) => void; toast: string; say: (t: string) => void };
 const Ctx = createContext<Store>(null as any);
 export const useStore = () => useContext(Ctx);
+/* True for half a second after a change is saved. Buttons ignore presses then, so a double press cannot save twice or hit the next screen. */
+let savedAt = 0;
+export const justSaved = () => Math.abs(Date.now() - savedAt) < 500;
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<Data>(EMPTY), [ready, setReady] = useState(false), [today, setToday] = useState(iso(new Date()));
@@ -42,6 +45,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [load]);
 
   const change = useCallback((fn: (d: Data) => Data) => {
+    savedAt = Date.now();
     const next = fn(ref.current);
     take(next); setLoadError(false);
     queue.current = queue.current.then(() => AsyncStorage.setItem(KEY, JSON.stringify(next))).then(() => setSaveError(false), () => setSaveError(true));

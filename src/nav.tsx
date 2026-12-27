@@ -1,7 +1,7 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { BackHandler, Platform } from 'react-native';
 
-export type Route = { name: 'home' | 'spending' | 'goals' | 'profile' } | { name: 'history' | 'budgets' | 'bills' | 'income' | 'loans' | 'savings' | 'notes' | 'report' | 'look' | 'alerts' | 'security' | 'backup' } | { name: 'add'; kind: 'out' | 'in' | 'save' | 'take'; goal?: string } | { name: 'budget'; cat: string } | { name: 'budgetEdit'; cat?: string } | { name: 'rec' | 'loan' | 'goal' | 'plan'; id: string } | { name: 'recEdit'; id?: string; kind: 'bill' | 'in' } | { name: 'loanEdit' | 'goalEdit'; id?: string } | { name: 'detail'; id: string } | { name: 'edit'; id: string } | { name: 'settings' };
+export type Route = { name: 'home' | 'spending' | 'goals' | 'profile' } | { name: 'history'; cat?: string } | { name: 'budgets' | 'bills' | 'income' | 'loans' | 'savings' | 'notes' | 'report' | 'look' | 'alerts' | 'security' | 'backup' } | { name: 'add'; kind: 'out' | 'in' | 'save' | 'take'; goal?: string } | { name: 'budget'; cat: string } | { name: 'budgetEdit'; cat?: string } | { name: 'rec' | 'loan' | 'goal' | 'plan'; id: string } | { name: 'recEdit'; id?: string; kind: 'bill' | 'in' } | { name: 'loanEdit' | 'goalEdit'; id?: string } | { name: 'detail'; id: string } | { name: 'edit'; id: string } | { name: 'settings' };
 const TABS = ['home', 'spending', 'goals', 'profile'];
 type Nav = { route: Route; go: (r: Route) => void; back: (n?: number) => void };
 const Ctx = createContext<Nav>(null as any);

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Icon } from '../icons';
-import { BUDGET_CATS, cash, catOf, dayWord, fmt, newestFirst, near, overview, plain, raw, spentOn, sym } from '../money';
+import { BUDGET_CATS, cash, catOf, cents, dayWord, fmt, newestFirst, near, overview, plain, spentOn, sym } from '../money';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { C, F } from '../theme';
@@ -13,7 +13,7 @@ const Warn = ({ title, text }: { title: string; text: string }) => <View style={
 
 export function Budgets() {
   const { data, today } = useStore(), { go } = useNav(), o = overview(data, today), add = () => go({ name: 'budgetEdit' });
-  const l = data.budgets.map((b) => ({ ...b, u: spentOn(data, b.cat, o.start, today) })), spent = l.reduce((a, b) => a + b.u, 0), total = l.reduce((a, b) => a + b.limit, 0);
+  const l = data.budgets.map((b) => ({ ...b, u: spentOn(data, b.cat, o.start, today) })), spent = cents(l.reduce((a, b) => a + b.u, 0)), total = cents(l.reduce((a, b) => a + b.limit, 0));
   const over = l.filter((b) => b.u > b.limit), close = l.filter((b) => b.u <= b.limit && b.u >= b.limit * 0.8), free = BUDGET_CATS.length > l.length;
   if (!l.length) return <Page><SubHead title="Budgets" /><Empty icon="pie" title="No budgets yet" text="Set a limit for things like food, transport and shopping. You get a warning before you go over." action={<Btn onPress={add}>Make a budget</Btn>} /></Page>;
   return (
@@ -60,7 +60,7 @@ export function BudgetEdit({ cat: old }: { cat?: string }) {
       {!old && <View style={{ gap: 6 }}><T s={14} f={F.s} c={C.mute}>What is it for?</T><Chips items={free} value={cat} onPick={setCat} /></View>}
       <NumField label={`How much each pay month? (${sym()})`} value={v} placeholder="10,000" onNum={(x) => { setV(x); setErr(''); }} />
       <Chips cols={4} items={['3000', '5000', '10000', '20000']} names={['3,000', '5,000', '10,000', '20,000']} value={v} onPick={(x) => { setV(x); setErr(''); }} />
-      <Card><KV k="Spent since payday" v={cash(u)} /><Line /><KV k="Left with this budget" v={!n ? 'Type an amount' : n >= u ? raw(n - u) : `Over by ${raw(u - n)}`} c={n && n < u ? C.warnText : undefined} /></Card>
+      <Card><KV k="Spent since payday" v={cash(u)} /><Line /><KV k="Left with this budget" v={!n ? 'Type an amount' : n >= u ? cash(n - u) : `Over by ${cash(u - n)}`} c={n && n < u ? C.warnText : undefined} /></Card>
       <T s={14} c={C.mute}>PayDay warns you at 80%, and again if you go over. Each budget starts fresh on payday.</T><Err>{err}</Err>
     </Page>
   );
